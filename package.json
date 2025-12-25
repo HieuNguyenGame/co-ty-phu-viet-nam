@@ -1,0 +1,39 @@
+{
+  "name": "co-ty-phu-viet-nam",
+  "productName": "Cờ Tỷ Phú Việt Nam",
+  "version": "1.2.0",
+  "description": "Game by Hieu Nguyen",
+  "main": "main.js",
+  "author": "Hieu Nguyen",
+  "license": "ISC",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HieuNguyenGame/co-ty-phu-viet-nam.git"
+  },
+  "build": {
+    "appId": "com.hieunguyen.cotyphu",
+    "win": {
+      "target": "nsis",
+      "icon": "icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "HieuNguyenGame",
+        "repo": "co-ty-phu-viet-nam"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12",
+    "electron-packager": "^17.1.2"
+  }
+}

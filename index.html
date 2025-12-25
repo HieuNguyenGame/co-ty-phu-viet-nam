@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cờ Tỷ Phú Việt Nam</title>
+    <style>
+        /* --- CSS: Giao diện Nâng Cao --- */
+        :root {
+            --bg-color: #0f172a;
+            --board-bg: #e2e8f0;
+            --text-color: #1e293b;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin: 0; height: 100vh; width: 100vw; color: var(--text-color); overflow: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 3px; }
+
+        .game-container {
+            display: none; gap: 15px; width: 98%; height: 98%; max-width: 1400px; transition: all 0.3s;
+        }
+
+        /* Setup & Order Screen */
+        #setup-screen, #order-screen {
+            display: flex; flex-direction: column;
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
+            padding: 25px; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            width: 90%; max-width: 450px; gap: 10px; text-align: center;
+            z-index: 100; position: relative; max-height: 90vh; overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        #order-screen { display: none; } 
+
+        #setup-screen h2, #order-screen h2 { margin: 0; color: #1e293b; font-size: 1.8rem; }
+        label { text-align: left; font-weight: 600; font-size: 0.9rem; margin-top: 5px; color: #475569; }
+        input, select { width: 100%; padding: 10px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+        input:focus, select:focus { border-color: #3b82f6; }
+        
+        .name-inputs-group { display: flex; flex-direction: column; gap: 8px; }
+        .name-row { display: none; align-items: center; gap: 5px; } 
+        .name-row.visible { display: flex; animation: fadeIn 0.3s; }
+        .name-row input[type="text"] { flex: 2; } .name-row select { flex: 1; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn-start, .btn-confirm-order { background: linear-gradient(135deg, #10b981, #059669); color: white; border: none; padding: 12px; font-weight: bold; border-radius: 8px; width: 100%; margin-top: 10px; cursor: pointer; }
+        
+        /* Button Group Style */
+        .btn-group-row { display: flex; gap: 8px; justify-content: space-between; }
+        
+        .btn-guide-open, .btn-events-open, .btn-info-open { 
+            color: white; border: none; padding: 10px; font-weight: bold; border-radius: 8px; cursor: pointer; flex: 1; font-size: 0.85rem; 
+        }
+        .btn-guide-open { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3); }
+        .btn-events-open { background: linear-gradient(135deg, #8b5cf6, #7c3aed); box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); }
+        .btn-info-open { background: linear-gradient(135deg, #06b6d4, #0891b2); box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3); } 
+
+        /* --- STYLE LÁ BÀI BỐC THĂM --- */
+        .order-card-container { display: flex; justify-content: center; gap: 15px; margin: 30px 0; perspective: 1000px; }
+        .order-card { width: 80px; height: 120px; position: relative; transform-style: preserve-3d; transition: transform 0.6s; cursor: pointer; }
+        .order-card.flipped { transform: rotateY(180deg); }
+        .order-card.disabled { pointer-events: none; }
+        
+        .order-card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: bold; font-size: 2rem; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+        .order-card-front { background: linear-gradient(135deg, #3b82f6, #1e40af); color: white; border: 2px solid #fff; }
+        .order-card-back { background: white; color: #1e293b; transform: rotateY(180deg); border: 3px solid #3b82f6; font-size: 2.5rem; }
+        .order-player-mark { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); background: white; padding: 4px 10px; border-radius: 15px; font-size: 0.8rem; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.2); font-weight: bold; display: none; z-index: 10; }
+        .order-card.flipped .order-player-mark { transform: translateX(-50%) rotateY(180deg); }
+
+        /* Modal Overlay */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .modal-content { background: white; padding: 25px; border-radius: 16px; width: 95%; max-width: 650px; max-height: 90vh; overflow-y: auto; text-align: left; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.5); animation: slideDown 0.3s ease-out; }
+        @keyframes slideDown { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-close { position: absolute; top: 15px; right: 20px; font-size: 2rem; cursor: pointer; color: #ef4444; font-weight: bold; line-height: 1; }
+
+        /* Tables & Log */
+        .info-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+        .info-table th { background: #f1f5f9; padding: 10px; text-align: left; position: sticky; top: 0; }
+        .info-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        .log-entry { padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.9rem; display: flex; justify-content: space-between; }
+        .log-entry:last-child { border-bottom: none; }
+        .log-amount.gain { color: #10b981; font-weight: bold; }
+        .log-amount.loss { color: #ef4444; font-weight: bold; }
+        .log-time { color: #94a3b8; font-size: 0.75rem; margin-right: 10px; }
+
+        /* Card Animation */
+        #card-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 3000; justify-content: center; align-items: center; perspective: 1000px; }
+        .card-container { width: 340px; height: 480px; position: relative; transform-style: preserve-3d; animation: flipCardIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes flipCardIn { 0% { transform: translateY(-500px) rotateY(180deg) scale(0.5); opacity: 0; } 100% { transform: translateY(0) rotateY(0deg) scale(1); opacity: 1; } }
+        .game-card { width: 100%; height: 100%; background: white; border-radius: 20px; box-shadow: 0 0 50px rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; text-align: center; border: 8px solid #3b82f6; background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%); }
+        .game-card.good { border-color: #10b981; background: linear-gradient(135deg, #ffffff 0%, #d1fae5 100%); }
+        .game-card.bad { border-color: #ef4444; background: linear-gradient(135deg, #ffffff 0%, #fee2e2 100%); }
+        .game-card.special { border-color: #d946ef; background: linear-gradient(135deg, #ffffff 0%, #fae8ff 100%); }
+        .game-card.chance { border-color: #f59e0b; background: linear-gradient(135deg, #ffffff 0%, #fef3c7 100%); }
+        .card-icon { font-size: 6rem; margin-bottom: 20px; animation: bounce 1s infinite; }
+        .card-title { font-size: 2rem; font-weight: 800; margin-bottom: 15px; color: #1e293b; text-transform: uppercase; }
+        .card-desc { font-size: 1.2rem; margin-bottom: 30px; color: #334155; font-weight: 600; }
+        .btn-card-group { display: flex; gap: 15px; width: 100%; justify-content: center; flex-wrap: wrap; }
+        .btn-card-ok { padding: 15px 50px; background: linear-gradient(to right, #3b82f6, #2563eb); color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; font-size: 1.2rem; box-shadow: 0 5px 20px rgba(37, 99, 235, 0.4); flex: 1; max-width: 180px; }
+        .btn-card-cancel { padding: 15px 50px; background: linear-gradient(to right, #ef4444, #dc2626); color: white; border: none; border-radius: 50px; font-weight: bold; cursor: pointer; font-size: 1.2rem; box-shadow: 0 5px 20px rgba(239, 68, 68, 0.4); flex: 1; max-width: 180px; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* Board */
+        .board { flex: 2; display: grid; grid-template-columns: repeat(9, 1fr); grid-template-rows: repeat(9, 1fr); gap: 2px; background-color: #334155; border: 6px solid #1e293b; border-radius: 12px; position: relative; box-shadow: 0 20px 40px rgba(0,0,0,0.4); min-height: 0; }
+        .center-board { grid-column: 2 / 9; grid-row: 2 / 9; background-color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 4px; background-image: radial-gradient(#e2e8f0 10%, transparent 10%); background-size: 20px 20px; }
+        .logo-text { font-size: 3rem; font-weight: 900; color: #cbd5e1; text-transform: uppercase; position: absolute; z-index: 0; transform: rotate(-15deg); opacity: 0.3; pointer-events: none; }
+        
+        .tile { background-color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 0.65rem; padding: 1px; position: relative; border: 1px solid #e2e8f0; overflow: hidden; cursor: pointer; transition: filter 0.2s; }
+        .tile:hover { filter: brightness(0.92); z-index: 2; transform: scale(1.05); box-shadow: 0 0 10px rgba(0,0,0,0.2); border-radius: 4px; }
+        .tile-header { width: 100%; height: 22%; background-color: #94a3b8; position: absolute; top:0; left:0; border-bottom: 1px solid rgba(0,0,0,0.1); }
+        .tile-content-wrapper { margin-top: 18%; display: flex; flex-direction: column; align-items: center; width: 100%; height: 82%; justify-content: space-around; }
+        .tile-name { font-weight: 700; font-size: 0.6rem; max-width: 95%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+        .tile-price { font-size: 0.55rem; color: #64748b; }
+        .tile-rent-display { font-size: 0.55rem; color: #dc2626; font-weight: bold; }
+        .tile-level { font-size: 0.55rem; color: #d97706; font-weight: bold; background: rgba(251, 191, 36, 0.2); padding: 0 4px; border-radius: 4px; }
+        .building-icon { font-size: 0.7rem; line-height: 1; transition: transform 0.3s; }
+        .building-pop { animation: buildPop 0.5s ease-out; }
+        @keyframes buildPop { 0% { transform: scale(0); } 60% { transform: scale(1.4); } 100% { transform: scale(1); } }
+        
+        /* Special Tile Styles */
+        .tile.is-owned .tile-name, .tile.is-owned .tile-rent-display { color: white !important; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
+        .tile.is-owned .tile-level { color: white !important; background: rgba(0,0,0,0.3); }
+        .tile.is-owned .tile-price { display: none; }
+        .type-start { background: linear-gradient(to bottom, #bbf7d0, #86efac); }
+        .type-jail { background: linear-gradient(to bottom, #cbd5e1, #94a3b8); }
+        .type-plane { background: linear-gradient(to bottom, #d8b4fe, #c084fc); }
+        .type-tax { background: linear-gradient(to bottom, #fca5a5, #f87171); border: 2px solid #e11d48; }
+        .type-blackmarket { background: #1a1a1a; color: white; border: 2px solid #fbbf24; }
+        .type-blackmarket .tile-header { background-color: #fbbf24; }
+        .type-blackmarket .tile-name { color: #fbbf24 !important; font-weight: 800; text-transform: uppercase; font-size: 0.65rem; }
+        .type-luck { background: #fde047; }
+        .type-chance { background: #bae6fd; }
+
+        /* Tooltip Centered */
+        #tile-tooltip {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.98); color: white; padding: 20px; border-radius: 12px;
+            font-size: 0.95rem; z-index: 4000; display: none; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            border: 2px solid #475569; text-align: center; min-width: 320px;
+        }
+        #tile-tooltip strong { color: #fbbf24; display: block; margin-bottom: 10px; font-size: 1.2rem; border-bottom: 1px solid #64748b; padding-bottom: 8px; }
+        .tooltip-table { width: 100%; font-size: 0.9rem; }
+        .tooltip-table td { padding: 6px 0; color: white; }
+        .tooltip-table td:nth-child(2) { text-align: right; color: #eab308; }
+        .tooltip-table td:nth-child(3) { text-align: right; color: #f87171; font-weight: bold; }
+        .tooltip-table tr.current-level td { color: #4ade80 !important; font-weight: bold; background: rgba(255,255,255,0.1); }
+        .tooltip-hint { margin-top:10px; font-style: italic; color: #94a3b8; font-size: 0.8rem; }
+
+        /* Tokens & Players */
+        .players-container { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; position: absolute; top: 0; left: 0; pointer-events: none; z-index: 10; flex-wrap: wrap; }
+        .token { width: 24%; height: 24%; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.6); transition: transform 0.2s; margin: 1px; position: relative; }
+        
+        .sidebar { flex: 1; background: #f8fafc; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; gap: 8px; box-shadow: -5px 0 20px rgba(0,0,0,0.3); overflow-y: auto; min-width: 280px; }
+        .sidebar-header { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 5px; }
+        .timer-display { background: #1e293b; color: white; padding: 10px 15px; border-radius: 8px; font-weight: bold; font-size: 1.2rem; min-width: 100px; }
+        .timer-display.paused { background: #991b1b; animation: pulseRed 1s infinite; }
+        
+        .btn-icon-header { background: #e2e8f0; border: 2px solid #cbd5e1; border-radius: 8px; width: 45px; height: 45px; font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-icon-header:hover { transform: translateY(-2px); background: white; }
+        .btn-pause { color: #eab308; border-color: #fde047; }
+        .btn-settings { color: #475569; border-color: #94a3b8; }
+        .btn-history { color: #3b82f6; border-color: #60a5fa; } 
+
+        .player-card { padding: 10px 15px; border-radius: 10px; border: 2px solid #e2e8f0; background: white; transition: 0.3s; font-size: 0.9rem; position: relative; }
+        .player-card.active { transform: scale(1.02); box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-width: 3px; z-index: 10; }
+        .player-card.bankrupt { opacity: 0.5; filter: grayscale(1); pointer-events: none; }
+        .btn-redbook { position: absolute; top: 50%; right: 15px; transform: translateY(-50%); background: white; border: 2px solid #cbd5e1; border-radius: 50%; width: 35px; height: 35px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-redbook:hover { background: #f1f5f9; transform: translateY(-50%) scale(1.1); }
+
+        .dice-area { display: flex; gap: 15px; margin-bottom: 5px; margin-top: 5px; justify-content: center; }
+        .dice { width: 45px; height: 45px; background: white; border: 2px solid #333; border-radius: 12px; box-shadow: 4px 4px 0 #1e293b; display: flex; align-items: center; justify-content: center; }
+        .dice-face { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 100%; height: 100%; padding: 4px; }
+        .dot { width: 7px; height: 7px; background-color: #333; border-radius: 50%; align-self: center; justify-self: center; }
+
+        .prop-info { background: #fff; border: 2px solid #3b82f6; padding: 20px; border-radius: 12px; text-align: center; display: none; animation: popIn 0.3s; margin-bottom: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); }
+        .prop-info.show { display: block; }
+
+        /* Controls */
+        button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; color: white; cursor: pointer; font-size: 1rem; margin-bottom: 6px; transition: 0.1s; box-shadow: 0 2px 5px rgba(0,0,0,0.3); text-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+        button:active { transform: scale(0.98); opacity: 0.9; }
+        .btn-roll { background: linear-gradient(135deg, #10b981, #059669); font-size: 1.1rem; padding: 15px; }
+        .btn-buy { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .btn-upgrade { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-pay { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-sell, .btn-destroy { background: linear-gradient(135deg, #f97316, #ea580c); }
+        .btn-end, .btn-restart { background: linear-gradient(135deg, #475569, #334155); }
+        .btn-sound { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .btn-music { background: linear-gradient(135deg, #ec4899, #db2777); }
+        .btn-jail-pay { background: linear-gradient(135deg, #b91c1c, #991b1b); border: 1px solid #7f1d1d; }
+        .btn-jail-try { background: linear-gradient(135deg, #1d4ed8, #1e40af); border: 1px solid #1e3a8a; }
+        .btn-jail-card { background: linear-gradient(135deg, #8b5cf6, #7c3aed); border: 1px solid #6d28d9; } /* Nút dùng thẻ */
+
+        .footer-controls { margin-top: auto; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+        .btn-mini { width: auto; padding: 8px 12px; font-size: 0.85rem; flex: 1; }
+        
+        /* SLIDER & TOGGLE SWITCH STYLE */
+        .volume-control { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; font-size: 1rem; color: #334155; font-weight: 600; }
+        .volume-control input[type="range"] { flex: 1; margin-left: 15px; cursor: pointer; height: 8px; background: #cbd5e1; border-radius: 5px; appearance: none; }
+        .volume-control input[type="range"]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #3b82f6; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        /* The switch */
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; margin-left: 10px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: #10b981; }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        /* VERSION STYLE */
+        .version-display {
+            position: fixed; bottom: 5px; right: 10px; font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5); pointer-events: none; z-index: 9999; font-family: monospace;
+        }
+
+        .debuff-marker { font-size: 0.75rem; color: #ef4444; font-weight: bold; margin-top: 3px; display: none; }
+        .buff-marker { font-size: 0.75rem; color: #10b981; font-weight: bold; margin-top: 3px; display: none; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .game-container { flex-direction: column; gap: 5px; padding: 5px; }
+            .board { flex: 0 0 auto; width: 100%; max-width: min(95vw, 55vh); margin: 0 auto; border-width: 3px; }
+            .sidebar { flex: 1; width: 100%; padding: 10px; gap: 5px; }
+            .tile-name { display: none; }
+            .tile-price, .tile-rent-display { display: none; }
+            .tile-level { font-size: 0.5rem; }
+            .building-icon { font-size: 0.8rem; }
+            .btn-redbook { width: 30px; height: 30px; }
+        }
+        @media (min-width: 400px) and (max-width: 900px) { .tile-name { display: block; font-size: 0.45rem; } }
+    </style>
+</head>
+<body>
+
+<div id="game-version" class="version-display"></div>
+
+<audio id="dice-sound" preload="auto">
+    <source src="https://github.com/sk-2019/php-sql-wp-simulation-games/blob/master/dice-1/dice-roll.mp3?raw=true" type="audio/mpeg">
+</audio>
+
+<audio id="bg-music" loop>
+    <source src="dotoc2.mp3" type="audio/mpeg">
+</audio>
+
+<div id="tile-tooltip"></div>
+
+<div id="redbook-modal" class="modal-overlay">
+    <div class="modal-content">
+        <span class="modal-close" onclick="ui.closeRedBook()">&times;</span>
+        <h2 style="text-align:center; color:#ef4444; border-bottom:2px solid #e2e8f0; padding-bottom:10px;">📕 SỔ ĐỎ CHÍNH CHỦ</h2>
+        <div id="redbook-content"></div>
+    </div>
+</div>
+
+<div id="events-modal" class="modal-overlay">
+    <div class="modal-content">
+        <span class="modal-close" onclick="ui.closeEventList()">&times;</span>
+        <h2 style="text-align:center; color:#8b5cf6; border-bottom:2px solid #e2e8f0; padding-bottom:10px;">🎁 KHO TÀNG SỰ KIỆN</h2>
+        <div id="events-content"></div>
+    </div>
+</div>
+
+<div id="info-modal" class="modal-overlay">
+    <div class="modal-content" style="text-align: center;">
+        <span class="modal-close" onclick="ui.closeInfo()">&times;</span>
+        <h2 style="color: #06b6d4; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">THÔNG TIN GAME</h2>
+        <div style="font-size: 1.1rem; line-height: 1.8; color: #334155;">
+            <p><strong>Người phát triển:</strong> Hiếu Nguyễn</p>
+            <p><strong>Version:</strong> <span id="info-version"></span></p>
+            <p><strong>Zalo:</strong> <a href="https://zalo.me/0876400841" target="_blank" style="color: #3b82f6; text-decoration: none;">0876400841 (Nguyễn Trung Hiếu)</a></p>
+            <div style="background: #f1f5f9; padding: 15px; border-radius: 10px; margin: 15px 0;">
+                <p style="margin:0; font-weight:bold; color: #ef4444;">❤ DONATE ❤</p>
+                <p style="margin:5px 0 0 0;">STK: <span style="font-weight:bold; color:#10b981;">0876400841</span> (TPBank)</p>
+            </div>
+            <p style="font-style: italic; color: #64748b;">Cảm ơn mọi người nhiều ạ!!!</p>
+        </div>
+    </div>
+</div>
+
+<div id="log-modal" class="modal-overlay">
+    <div class="modal-content">
+        <span class="modal-close" onclick="ui.closeLog()">&times;</span>
+        <h2 style="text-align:center; color:#3b82f6; border-bottom:2px solid #e2e8f0; padding-bottom:10px;">📜 LỊCH SỬ VÁN ĐẤU</h2>
+        <div id="log-content" style="max-height: 60vh; overflow-y: auto;">
+            <div style="text-align:center; color:#64748b; font-style:italic;">Chưa có hoạt động nào...</div>
+        </div>
+    </div>
+</div>
+
+<div id="settings-modal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 400px;">
+        <span class="modal-close" onclick="ui.closeSettings()">&times;</span>
+        <h2 style="text-align:center; color:#1e293b; border-bottom:2px solid #e2e8f0; padding-bottom:15px; margin-bottom: 20px;">⚙️ CÀI ĐẶT</h2>
+        <div class="volume-control">
+            <span>🎵 Nhạc nền:</span>
+            <input type="range" id="ingame-music-vol" min="0" max="1" step="0.1" value="0.3" oninput="game.setMusicVolume(this.value)">
+        </div>
+        <div class="volume-control">
+            <span>🔊 Hiệu ứng:</span>
+            <input type="range" id="ingame-sfx-vol" min="0" max="1" step="0.1" value="1" oninput="game.setSfxVolume(this.value)">
+        </div>
+        
+        <div class="volume-control">
+            <span>🎲 Đổ đôi được đi tiếp:</span>
+            <label class="switch">
+                <input type="checkbox" id="ingame-double-turn" checked onchange="game.setDoubleRule(this.checked)">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<div id="card-overlay">
+    <div class="card-container">
+        <div id="game-card-display" class="game-card">
+            <div class="card-icon" id="card-icon"></div>
+            <div class="card-title" id="card-title"></div>
+            <div class="card-desc" id="card-desc"></div>
+            <div id="card-btns-area" class="btn-card-group">
+                <button id="card-ok-btn" class="btn-card-ok">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="order-screen">
+    <h2 style="color:#10b981">🎲 BỐC THĂM LƯỢT ĐI</h2>
+    <p id="order-msg">Người chơi X, hãy chọn 1 lá bài!</p>
+    <div class="order-card-container" id="order-card-container"></div>
+    <button id="btn-start-after-order" class="btn-confirm-order" style="display:none;" onclick="game.startAfterOrder()">VÀO GAME NGAY</button>
+</div>
+
+<div id="setup-screen">
+    <h2>Cờ Tỷ Phú Việt Nam</h2>
+    <div style="font-size:0.9rem; color:#64748b; margin-bottom:10px;">Hiếu Nguyễn <span id="setup-version" style="font-size:0.7rem; color:#94a3b8; margin-left:5px;">(v1.2.0)</span></div>
+    
+    <label>Số lượng người chơi:</label>
+    <select id="player-count" onchange="ui.updateNameInputs()">
+        <option value="2">2 Người</option>
+        <option value="3">3 Người</option>
+        <option value="4">4 Người</option>
+    </select>
+
+    <div class="name-inputs-group">
+        <div class="name-row visible">
+            <input type="text" id="p1-name-input" value="Đại Gia 1" placeholder="Tên P1">
+            <select id="p1-color-select"></select>
+        </div>
+        <div class="name-row visible">
+            <input type="text" id="p2-name-input" value="Đại Gia 2" placeholder="Tên P2">
+            <select id="p2-color-select"></select>
+        </div>
+        <div class="name-row" id="row-p3">
+            <input type="text" id="p3-name-input" value="Đại Gia 3" placeholder="Tên P3">
+            <select id="p3-color-select"></select>
+        </div>
+        <div class="name-row" id="row-p4">
+            <input type="text" id="p4-name-input" value="Đại Gia 4" placeholder="Tên P4">
+            <select id="p4-color-select"></select>
+        </div>
+    </div>
+
+    <div style="background:#f1f5f9; padding:10px; border-radius:8px; margin-top:5px;">
+        <div class="volume-control" style="margin-bottom:5px;">
+            <span>🎵 Nhạc:</span>
+            <input type="range" id="setup-music-vol" min="0" max="1" step="0.1" value="0.3" oninput="game.setMusicVolume(this.value)">
+        </div>
+        <div class="volume-control" style="margin-bottom:10px;">
+            <span>🔊 SFX:</span>
+            <input type="range" id="setup-sfx-vol" min="0" max="1" step="0.1" value="1" oninput="game.setSfxVolume(this.value)">
+        </div>
+        <div class="volume-control" style="margin-bottom:0;">
+            <span>🎲 Đổ đôi được đi tiếp:</span>
+            <label class="switch">
+                <input type="checkbox" id="setup-double-turn" checked onchange="game.setDoubleRule(this.checked)">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <label>Tiền ban đầu: <span id="money-display" style="color:#10b981; font-weight:bold;">2000k</span></label>
+    <input type="range" id="start-money" min="1000" max="8000" step="500" value="2000" oninput="document.getElementById('money-display').innerText = this.value + 'k'">
+    
+    <label>Chế độ chơi:</label>
+    <select id="game-mode">
+        <option value="pvp">Người vs Người</option>
+        <option value="pve">Người vs Máy</option>
+    </select>
+    
+    <label>Thời gian chơi:</label>
+    <select id="time-limit">
+        <option value="0">Không giới hạn</option>
+        <option value="60">1 Tiếng</option>
+        <option value="30">30 Phút</option>
+        <option value="20">20 Phút</option>
+    </select>
+    
+    <button id="btn-start-game" class="btn-start">🚀 BẮT ĐẦU</button>
+    <div class="btn-group-row" style="margin-top: 10px;">
+        <button class="btn-guide-open" onclick="game.showGuide()">📖 LUẬT CHƠI</button>
+        <button class="btn-events-open" onclick="ui.showEventList()">🎁 SỰ KIỆN</button>
+        <button class="btn-info-open" onclick="ui.showInfo()">ℹ️ INFO</button>
+    </div>
+</div>
+
+<div id="guide-modal" class="modal-overlay">
+    <div class="guide-content modal-content">
+        <span class="modal-close" onclick="game.hideGuide()">&times;</span>
+        <h2 style="text-align:center; color:#3b82f6; margin-bottom:15px;">HƯỚNG DẪN CHƠI</h2>
+        <h3>1. Mục Tiêu</h3>
+        <p>Làm giàu bằng cách mua đất, xây nhà và thu tiền thuê. Người nhiều tiền nhất khi hết giờ hoặc là người sống sót cuối cùng.</p>
+        <h3>2. Luật Cơ Bản</h3>
+        <ul>
+            <li>Đổ xúc xắc để đi. Đổ <strong>ĐÔI</strong> đi tiếp (nếu bật luật này trong cài đặt).</li>
+            <li>Qua ô <strong>Bắt Đầu</strong>: +300k lương.</li>
+        </ul>
+        <h3>3. Các Sự Kiện Mới</h3>
+        <ul>
+            <li><strong>Thẻ Ra Tù Miễn Phí:</strong> Giữ lại để dùng khi bị bắt vào tù.</li>
+            <li><strong>Trách nhiệm công dân:</strong> Bị đưa thẳng đến ô Thuế và trừ tiền.</li>
+            <li><strong>X2 Tiền thuê:</strong> Lần tiếp theo vào nhà đối thủ phải trả gấp đôi.</li>
+        </ul>
+    </div>
+</div>
+
+<div class="game-container">
+    <div class="board" id="board">
+        <div class="center-board">
+            <div class="logo-text">Việt Nam</div>
+            <div class="dice-area">
+                <div id="dice1" class="dice"></div>
+                <div id="dice2" class="dice"></div>
+            </div>
+            <div id="turn-msg" style="font-weight:bold; font-size:1.2rem; color:#475569;">Sẵn sàng!</div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div id="timer-box" class="timer-display" style="display:none;">⏳ --:--</div>
+            <button id="btn-pause" class="btn-icon-header btn-pause" title="Tạm Dừng" onclick="game.togglePause()">⏸️</button>
+            <button id="btn-settings" class="btn-icon-header btn-settings" title="Cài Đặt" onclick="ui.showSettings()">⚙️</button>
+            <button id="btn-log" class="btn-icon-header btn-history" title="Lịch Sử" onclick="ui.showLog()">📜</button>
+        </div>
+
+        <div id="player-cards-container"></div>
+
+        <div class="prop-info" id="prop-action-area">
+            <h3 id="prop-title" style="margin:0 0 5px 0; color:#2563eb;">Tiêu đề</h3>
+            <p id="prop-desc">Nội dung</p>
+            <div id="dynamic-content"></div> 
+            <div id="dynamic-buttons"></div>
+        </div>
+
+        <div id="main-controls"></div>
+        
+        <div class="footer-controls">
+            <button id="btn-music" class="btn-mini btn-music" onclick="game.toggleMusic()">🎵 Music</button>
+            <button id="btn-sound" class="btn-mini btn-sound" onclick="game.toggleSound()">🔊 SFX</button>
+            <button class="btn-mini btn-restart" onclick="game.restart()">🔄 Chơi Lại</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- TỰ ĐỘNG LẤY VERSION TỪ PACKAGE.JSON ---
+    // Mặc định nếu không lấy được (do chạy offline không qua server)
+    let GAME_VERSION = "v1.2.0 (Offline)"; 
+
+    function loadGameVersion() {
+        fetch('./package.json')
+            .then(response => {
+                if (!response.ok) throw new Error("Không tìm thấy file package.json");
+                return response.json();
+            })
+            .then(data => {
+                // Lấy thành công, cập nhật biến toàn cục
+                GAME_VERSION = "v" + data.version;
+                updateVersionUI();
+            })
+            .catch(error => {
+                console.warn("Không thể đọc package.json (Cần chạy qua Live Server):", error);
+                // Vẫn hiển thị version mặc định nếu lỗi
+                updateVersionUI();
+            });
+    }
+
+    function updateVersionUI() {
+        // Cập nhật hiển thị lên 3 vị trí trong game
+        const v1 = document.getElementById('game-version'); // Góc màn hình
+        const v2 = document.getElementById('info-version'); // Bảng Info
+        const v3 = document.getElementById('setup-version'); // Màn hình cài đặt
+
+        if (v1) v1.innerText = GAME_VERSION;
+        if (v2) v2.innerText = GAME_VERSION;
+        if (v3) v3.innerText = `(${GAME_VERSION})`;
+        
+        // Cập nhật cả Title của tab trình duyệt
+        document.title = `Cờ Tỷ Phú Việt Nam - ${GAME_VERSION}`;
+    }
+
+    // --- UTILITY: HÀM HỖ TRỢ AN TOÀN ---
+    function safeSetHtml(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
+    function safeSetText(id, text) { const el = document.getElementById(id); if (el) el.innerText = text; }
+
+    /* DANH SÁCH 12 MÀU */
+    const PLAYER_COLORS = [
+        { code: "#ef4444", name: "Đỏ" }, { code: "#3b82f6", name: "Xanh Dương" }, { code: "#10b981", name: "Xanh Lá" },
+        { code: "#d946ef", name: "Tím" }, { code: "#f59e0b", name: "Cam" }, { code: "#06b6d4", name: "Xanh Cyan" },
+        { code: "#ec4899", name: "Hồng" }, { code: "#8b5cf6", name: "Tím Nhạt" }, { code: "#84cc16", name: "Xanh Chuối" },
+        { code: "#6366f1", name: "Chàm" }, { code: "#14b8a6", name: "Xanh Ngọc" }, { code: "#f43f5e", name: "Hồng Đậm" }
+    ];
+
+    /* CẤU HÌNH & EVENTS */
+    const CONFIG = {
+        startMoney: 2000, jailFee: 200, planeFee: 50, salary: 300, animSpeed: 200, houseCostRatio: 0.5, sellRatio: 0.8,
+        levelRatios: [0, 0.5, 0.6, 0.75, 0.9, 2.5],
+        allowDoubleTurn: true // Mặc định bật
+    };
+
+    const EVENT_DB = {
+        good: [
+            { text: "Trúng vé số độc đắc!", amount: 500, action: (p) => p.money += 500 },
+            { text: "Nhặt được ví tiền!", amount: 200, action: (p) => p.money += 200 },
+            { text: "Lì xì đầu năm!", amount: 100, action: (p) => p.money += 100 },
+            { text: "Giảm 50% tiền thuê lần tới!", amount: 0, action: (p) => { p.rentMult = 0.5; } },
+            { text: "Miễn phí tiền thuê nhà lần tới!", amount: 0, action: (p) => { p.rentMult = 0; } },
+            // THẺ RA TÙ MIỄN PHÍ
+            { special: 'jail_card', text: "🎟️ Nhận thẻ RA TÙ MIỄN PHÍ!", amount: 0 } 
+        ],
+        bad: [
+            { text: "Đi quá tốc độ! Nộp phạt", amount: -200, action: (p) => p.money -= 200 },
+            { text: "Đóng tiền học phí cho con!", amount: -150, action: (p) => p.money -= 150 },
+            { text: "Rơi ví! Mất tiền", amount: -120, action: (p) => p.money -= 120 },
+            { text: "X2 Tiền thuê nhà lần tới!", amount: 0, action: (p) => { p.rentMult = 2; } },
+            { text: "Trách nhiệm công dân! Đến ô Thuế ngay!", amount: 0, action: (p) => { 
+                const taxIdx = TILES.findIndex(t => t.type === 'tax');
+                if(taxIdx !== -1) { p.pos = taxIdx; ui.renderTokens(); setTimeout(() => game.hitTax(), 1000); }
+            }, skipTurnEnd: true } 
+        ],
+        pvp: [
+            { text: "Sinh nhật bạn! Đối thủ tặng 200k", amount: 200, action: (p, opp) => { if(opp){ p.money += 200; opp.money -= 200; } } },
+            { text: "Thua kiện! Đền cho đối thủ 250k", amount: -250, action: (p, opp) => { if(opp){ p.money -= 250; opp.money += 250; } } },
+            { text: "Thách đấu thắng! Lấy 100k của đối thủ", amount: 100, action: (p, opp) => { if(opp){ p.money += 100; opp.money -= 100; } } },
+            { text: "ĐỔI CHỖ! Hoán đổi vị trí với đối thủ", amount: 0, action: (p, opp) => { if(opp){ const temp = p.pos; p.pos = opp.pos; opp.pos = temp; ui.renderTokens(); } } },
+            { text: "Đến thăm nhà bạn! Bay tới chỗ đối thủ", amount: 0, action: (p, opp) => { if(opp){ p.pos = opp.pos; ui.renderTokens(); } } }
+        ],
+        move: [
+            { text: "Say rượu đi nhầm đường! Lùi 3 bước", amount: 0, action: (p) => { p.pos = (p.pos - 3 + TILES.length) % TILES.length; ui.renderTokens(); } },
+            { text: "Tiến lên 3 bước!", amount: 0, action: (p) => { p.pos = (p.pos + 3) % TILES.length; ui.renderTokens(); } },
+            { text: "Trúng thưởng chuyến du lịch Đà Lạt!", amount: 0, action: (p) => { p.pos = 18; ui.renderTokens(); } }, 
+            { text: "Về quê ăn tết! Bay về ô Bắt Đầu (+300k)", amount: 300, action: (p) => { p.pos = 0; p.money += 300; ui.renderTokens(); } },
+            { text: "Bị công an bắt! Vào Tù ngay lập tức", amount: 0, action: (p) => { p.jailed = true; p.pos = 8; ui.renderTokens(); } }
+        ],
+        special: [
+            { text: "Bão lớn! Sửa chữa nhà cửa (-30k/nhà)", amount: 0, action: (p) => { 
+                const count = properties.filter(t => t.owner === p.id).reduce((sum, t) => sum + t.level, 0); 
+                const cost = count * 30;
+                p.money -= cost;
+                ui.log(`Bão lớn! Sửa chữa ${cost}k`, -cost);
+            }},
+            { text: "Quy hoạch đền bù! Nhận 50k/nhà", amount: 0, action: (p) => { 
+                const count = properties.filter(t => t.owner === p.id).reduce((sum, t) => sum + t.level, 0); 
+                const gain = count * 50;
+                p.money += gain; 
+                ui.log(`Quy hoạch! Nhận ${gain}k`, gain);
+            }},
+            { text: "Động đất! Sập 1 cấp nhà ngẫu nhiên", amount: 0, action: (p) => {
+                const myProps = properties.filter(t => t.owner === p.id && t.level > 0);
+                if(myProps.length > 0) { 
+                    const unluckyProp = myProps[Math.floor(Math.random() * myProps.length)]; 
+                    unluckyProp.level--; 
+                    ui.log(`Động đất! ${unluckyProp.name} sập 1 cấp`, 0);
+                    ui.renderBoard(); 
+                } else {
+                    ui.log(`Động đất nhưng không có nhà!`, 0);
+                }
+            }},
+            { text: "Trúng thưởng chuyến du lịch Đà Lạt!", amount: 0, action: (p) => { p.pos = 18; ui.renderTokens(); setTimeout(() => game.triggerTile(p, false), 500); }, skipTurnEnd: true },
+            { special: 'destroy', text: "Nhận được THUỐC NỔ! Phá nhà đối thủ!", amount: 0, action: null },
+            { special: 'force_sell', text: "Nhận được TRÁT TÒA ÁN! Ép đối thủ bán nhà!", amount: 0, action: null }
+        ]
+    };
+
+    const TILES = [
+        { name: "BẮT ĐẦU", type: "start", price: 0 }, 
+        { name: "Hà Nội", type: "prop", price: 120, group: "#f87171" }, 
+        { name: "Khí Vận", type: "luck", price: 0 },
+        { name: "Hải Phòng", type: "prop", price: 140, group: "#f87171" },
+        { name: "Quảng Ninh", type: "prop", price: 160, group: "#f87171" },
+        { name: "Cơ Hội", type: "chance", price: 0 },
+        { name: "Nam Định", type: "prop", price: 180, group: "#f87171" },
+        { name: "Thanh Hóa", type: "prop", price: 190, group: "#f87171" },
+        { name: "NHÀ TÙ", type: "jail", price: 0 }, 
+        { name: "Vinh", type: "prop", price: 220, group: "#fbbf24" },
+        { name: "Huế", type: "prop", price: 240, group: "#fbbf24" },
+        { name: "Khí Vận", type: "luck", price: 0 },
+        { name: "Đà Nẵng", type: "prop", price: 260, group: "#fbbf24" },
+        { name: "Hội An", type: "prop", price: 270, group: "#fbbf24" },
+        { name: "Cơ Hội", type: "chance", price: 0 },
+        { name: "Quy Nhơn", type: "prop", price: 280, group: "#fbbf24" },
+        { name: "DỊCH CHUYỂN", type: "blackmarket", price: 0 }, 
+        { name: "Nha Trang", type: "prop", price: 320, group: "#4ade80" },
+        { name: "Đà Lạt", type: "prop", price: 340, group: "#4ade80" },
+        { name: "Khí Vận", type: "luck", price: 0 },
+        { name: "Phan Thiết", type: "prop", price: 360, group: "#4ade80" },
+        { name: "Vũng Tàu", type: "prop", price: 380, group: "#4ade80" },
+        { name: "Cơ Hội", type: "chance", price: 0 },
+        { name: "Côn Đảo", type: "prop", price: 400, group: "#4ade80" },
+        { name: "MÁY BAY", type: "plane", price: 0 }, 
+        { name: "Cần Thơ", type: "prop", price: 420, group: "#60a5fa" },
+        { name: "Phú Quốc", type: "prop", price: 440, group: "#60a5fa" },
+        { name: "Long An", type: "prop", price: 460, group: "#60a5fa" },
+        { name: "Khí Vận", type: "luck", price: 0 },
+        { name: "Biên Hòa", type: "prop", price: 480, group: "#60a5fa" },
+        { name: "TP. HCM", type: "prop", price: 550, group: "#60a5fa" },
+        { name: "THUẾ", type: "tax", price: 0 }, 
+    ];
+
+    let properties = [];
+
+    function getUpgradePrice(landPrice, targetLevel) {
+        if (targetLevel < 1 || targetLevel > 5) return 0;
+        return Math.floor(landPrice * CONFIG.levelRatios[targetLevel]);
+    }
+    
+    function getRentPrice(tile) {
+        let baseRent = Math.floor(tile.price * 0.2);
+        if(tile.level > 0 && tile.level < 5) return baseRent * (1 + tile.level * 3); 
+        else if(tile.level === 5) return baseRent * 25;
+        return baseRent;
+    }
+
+    const playShakeSound = () => {
+        if (game && !game.soundEnabled) return; 
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const bufferSize = ctx.sampleRate * 0.5;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const times = [0, 0.1, 0.2, 0.25, 0.35]; 
+            times.forEach(t => {
+                const noise = ctx.createBufferSource(); noise.buffer = buffer;
+                const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 800 + Math.random() * 400; 
+                const gain = ctx.createGain(); gain.gain.setValueAtTime(0, ctx.currentTime + t);
+                gain.gain.linearRampToValueAtTime(0.2 * game.sfxVolume, ctx.currentTime + t + 0.01); 
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.1); 
+                noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+                noise.start(ctx.currentTime + t); noise.stop(ctx.currentTime + t + 0.15);
+            });
+        } catch (e) { }
+    };
+
+    var ui = {
+        populateColorSelects() {
+            const selects = document.querySelectorAll('select[id$="-color-select"]');
+            if(!selects) return;
+            selects.forEach((sel, index) => {
+                sel.innerHTML = '';
+                PLAYER_COLORS.forEach((c, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = c.code; opt.text = c.name;
+                    if (i === index) opt.selected = true;
+                    sel.appendChild(opt);
+                });
+            });
+        },
+
+        renderBoard() {
+            const b = document.getElementById('board');
+            const center = b.querySelector('.center-board');
+            if(b) b.innerHTML = ''; 
+            if(b && center) b.appendChild(center);
+            const getPos = (i) => { if(i < 9) return {r:1, c:i+1}; if(i < 17) return {r:i-7, c:9}; if(i < 25) return {r:9, c:9-(i-16)}; return {r:9-(i-24), c:1}; };
+
+            properties.forEach((t, i) => {
+                const p = getPos(i);
+                const el = document.createElement('div');
+                el.className = `tile type-${t.type}`;
+                el.style.gridRow = p.r; el.style.gridColumn = p.c; el.id = `tile-${i}`;
+                
+                if(t.owner) {
+                    const owner = game.players.find(pl => pl.id === t.owner);
+                    if(owner) {
+                        el.style.backgroundColor = owner.colorCode; el.style.border = '1px solid rgba(0,0,0,0.2)'; el.classList.add('is-owned');
+                    }
+                }
+                
+                let build = '';
+                if(t.level===5) build='🏨'; else if(t.level>0) build='🏠'.repeat(t.level);
+                let headStyle = t.group ? `background:${t.group}` : '';
+                let innerContent = `<div class="tile-name">${t.name}</div>`;
+                
+                if (t.type === 'prop') {
+                    if (t.owner) {
+                        let rent = getRentPrice(t);
+                        innerContent += `<div class="tile-level">Lv.${t.level}</div><div class="building-icon" id="build-${i}">${build}</div><div class="tile-rent-display">${rent}k</div>`;
+                    } else innerContent += `<div class="tile-price">${t.price}k</div>`;
+                    el.onclick = (e) => { e.stopPropagation(); ui.showTileInfo(i, t, el); };
+                } else if (t.price) innerContent += `<div class="tile-price">${t.price}k</div>`;
+                
+                el.innerHTML = `<div class="tile-header" style="${headStyle}"></div><div class="tile-content-wrapper">${innerContent}</div><div class="players-container" id="p-container-${i}"></div>`;
+                if(b) b.appendChild(el);
+            });
+            this.renderTokens();
+        },
+
+        animateBuilding(index) {
+            const icon = document.getElementById(`build-${index}`);
+            if (icon) {
+                const newIcon = icon.cloneNode(true);
+                icon.parentNode.replaceChild(newIcon, icon);
+                newIcon.classList.add('building-pop');
+            }
+        },
+
+        showTileInfo(idx, t, el) {
+            const tt = document.getElementById('tile-tooltip');
+            if(!tt) return;
+            const baseRent = Math.floor(t.price * 0.2);
+            const lv = t.level || 0;
+            tt.style.display = 'block';
+            tt.innerHTML = `
+                <strong>${t.name} (Cấp ${lv})</strong>
+                <div style="font-size:0.8rem; margin-bottom:5px; text-align:center; color:#cbd5e1;">Giá gốc: ${t.price}k</div>
+                <table class="tooltip-table">
+                    <tr><th>Cấp độ</th><th>Phí Xây</th><th>Tiền Thuê</th></tr>
+                    <tr class="${lv===0?'current-level':''}"><td>Đất trống</td><td>-</td><td>${baseRent}k</td></tr>
+                    <tr class="${lv===1?'current-level':''}"><td>Nhà Cấp 1</td><td>${getUpgradePrice(t.price,1)}k</td><td>${baseRent*4}k</td></tr>
+                    <tr class="${lv===2?'current-level':''}"><td>Nhà Cấp 2</td><td>${getUpgradePrice(t.price,2)}k</td><td>${baseRent*7}k</td></tr>
+                    <tr class="${lv===3?'current-level':''}"><td>Nhà Cấp 3</td><td>${getUpgradePrice(t.price,3)}k</td><td>${baseRent*10}k</td></tr>
+                    <tr class="${lv===4?'current-level':''}"><td>Nhà Cấp 4</td><td>${getUpgradePrice(t.price,4)}k</td><td>${baseRent*13}k</td></tr>
+                    <tr class="${lv===5?'current-level':''}"><td>Khách Sạn</td><td>${getUpgradePrice(t.price,5)}k</td><td>${baseRent*25}k</td></tr>
+                </table>
+                <div class="tooltip-hint">(Bấm ra ngoài để đóng)</div>
+            `;
+        },
+
+        hideTileInfo() { const tt = document.getElementById('tile-tooltip'); if(tt) tt.style.display = 'none'; },
+
+        updateNameInputs() {
+            const el = document.getElementById('player-count');
+            if(!el) return;
+            const count = parseInt(el.value);
+            const r3 = document.getElementById('row-p3');
+            const r4 = document.getElementById('row-p4');
+            if(r3) r3.classList.toggle('visible', count >= 3);
+            if(r4) r4.classList.toggle('visible', count >= 4);
+        },
+
+        createPlayerCards() {
+            const container = document.getElementById('player-cards-container');
+            if(!container) return;
+            container.innerHTML = '';
+            game.players.forEach(p => {
+                const card = document.createElement('div');
+                card.id = `p${p.id}-card`; card.className = `player-card`;
+                card.style.borderLeft = `6px solid ${p.colorCode}`;
+                card.innerHTML = `
+                    <button class="btn-redbook" style="border-color:${p.colorCode}" title="Xem Sổ Đỏ" onclick="ui.showRedBook(${p.id})">📕</button>
+                    <div style="font-weight:bold; color:${p.colorCode}" id="p${p.id}-name"></div>
+                    <div style="font-size:1.1rem; color:#15803d; font-weight:bold;" id="p${p.id}-money"></div>
+                    <div style="font-size:0.85rem; color:#64748b;" id="p${p.id}-assets"></div>
+                    <div style="font-size:0.85rem; font-weight:bold; color:#1e293b;" id="p${p.id}-total"></div>
+                    <div id="p${p.id}-debuff" class="debuff-marker"></div>
+                    <div id="p${p.id}-buff" class="buff-marker"></div>
+                    <div id="p${p.id}-jailcard" style="font-size:0.7rem; color:#8b5cf6; display:${p.jailCard>0?'block':'none'}">🎟️ Thẻ Ra Tù: ${p.jailCard}</div>
+                `;
+                container.appendChild(card);
+            });
+        },
+
+        showRedBook(playerId) {
+            const modal = document.getElementById('redbook-modal');
+            const content = document.getElementById('redbook-content');
+            if(!modal || !content) return;
+            const p = game.players.find(x => x.id === playerId);
+            const assets = properties.filter(t => t.owner === playerId);
+            modal.style.display = 'flex';
+            if(assets.length === 0) {
+                content.innerHTML = `<p style="text-align:center; padding:20px;">${p.name} chưa sở hữu bất động sản nào.</p>`;
+                return;
+            }
+            let html = `<div style="margin-bottom:10px; font-weight:bold;">Chủ sở hữu: <span style="color:${p.colorCode}">${p.name}</span></div><div style="max-height:60vh; overflow-y:auto;"><table class="info-table"><thead><tr><th>Tên Đất</th><th>Cấp</th><th>Tiền Thuê</th><th>Nâng Cấp</th></tr></thead><tbody>`;
+            assets.forEach(t => {
+                const nextLv = t.level < 5 ? t.level + 1 : 5;
+                const upCost = t.level < 5 ? getUpgradePrice(t.price, nextLv) + 'k' : '-';
+                html += `<tr><td><span class="rb-color-indicator" style="background:${t.group||'#ccc'}"></span>${t.name}</td><td style="font-weight:bold; color:#d97706;">${t.level === 5 ? '🏨 KS' : 'Lv ' + t.level}</td><td style="color:#ef4444; font-weight:bold;">${getRentPrice(t)}k</td><td style="color:#2563eb;">${upCost}</td></tr>`;
+            });
+            html += `</tbody></table></div>`;
+            content.innerHTML = html;
+        },
+
+        closeRedBook() { const m = document.getElementById('redbook-modal'); if(m) m.style.display = 'none'; },
+        
+        showEventList() {
+            const modal = document.getElementById('events-modal');
+            const content = document.getElementById('events-content');
+            if(!modal || !content) return;
+            modal.style.display = 'flex';
+            const groups = [ { title: "🤑 TÀI CHÍNH TỐT", data: EVENT_DB.good, cls: "evt-good" }, { title: "💸 TÀI CHÍNH XẤU", data: EVENT_DB.bad, cls: "evt-bad" }, { title: "⚔️ TƯƠNG TÁC", data: EVENT_DB.pvp, cls: "evt-pvp" }, { title: "🏃 DI CHUYỂN", data: EVENT_DB.move, cls: "evt-move" }, { title: "🌟 ĐẶC BIỆT", data: EVENT_DB.special, cls: "evt-special" } ];
+            let html = `<div style="max-height:60vh; overflow-y:auto;"><table class="info-table">`;
+            groups.forEach(g => {
+                html += `<tr><td colspan="2" style="background:#f1f5f9; font-weight:bold; color:#333; padding-top:15px;">${g.title}</td></tr>`;
+                g.data.forEach(item => { html += `<tr><td width="30%"><span class="evt-badge ${g.cls}">${g.title.split(' ')[1] || 'SK'}</span></td><td>${item.text}</td></tr>`; });
+            });
+            html += `</table></div>`;
+            content.innerHTML = html;
+        },
+        
+        closeEventList() { const m = document.getElementById('events-modal'); if(m) m.style.display = 'none'; },
+        
+        showInfo() { 
+            const m = document.getElementById('info-modal'); 
+            const v = document.getElementById('info-version');
+            if(m && v) {
+                v.innerText = GAME_VERSION;
+                m.style.display = 'flex'; 
+            }
+        },
+        closeInfo() { const m = document.getElementById('info-modal'); if(m) m.style.display = 'none'; },
+        
+        // --- LOG SYSTEM ---
+        logHistory: [],
+        
+        log(msg, amount = 0) {
+            const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            let amountHtml = '';
+            if (amount > 0) amountHtml = `<span class="log-amount gain">+${amount}k</span>`;
+            else if (amount < 0) amountHtml = `<span class="log-amount loss">${amount}k</span>`;
+            
+            const entry = `<div class="log-entry"><span><span class="log-time">[${now}]</span>${msg}</span>${amountHtml}</div>`;
+            
+            this.logHistory.unshift(entry);
+            const content = document.getElementById('log-content');
+            if (content) {
+                if (this.logHistory.length === 1) content.innerHTML = '';
+                content.insertAdjacentHTML('afterbegin', entry);
+            }
+        },
+        
+        showLog() { const m = document.getElementById('log-modal'); if(m) m.style.display = 'flex'; },
+        closeLog() { const m = document.getElementById('log-modal'); if(m) m.style.display = 'none'; },
+        showSettings() { const m = document.getElementById('settings-modal'); if(m) m.style.display = 'flex'; },
+        closeSettings() { const m = document.getElementById('settings-modal'); if(m) m.style.display = 'none'; },
+        
+        hidePopup() { 
+            const panel = document.getElementById('prop-action-area');
+            if (panel) {
+                panel.classList.remove('show');
+                safeSetHtml('prop-title', ''); safeSetHtml('prop-desc', ''); safeSetHtml('dynamic-content', ''); safeSetHtml('dynamic-buttons', '');
+            }
+        },
+
+        renderTokens() {
+            document.querySelectorAll('.token').forEach(t => t.remove());
+            game.players.forEach(p => {
+                if(p.isBankrupt) return;
+                const box = document.getElementById(`p-container-${p.pos}`);
+                if(box) {
+                    const t = document.createElement('div');
+                    t.className = `token`;
+                    t.style.backgroundColor = p.colorCode;
+                    t.style.boxShadow = `0 0 5px ${p.colorCode}`;
+                    box.appendChild(t);
+                }
+            });
+        },
+
+        getDiceFace(val) {
+            const dotsMap = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+            let html = '<div class="dice-face">';
+            for(let i=0; i<9; i++) html += `<div class="dot" style="${dotsMap[val].includes(i) ? '' : 'visibility:hidden'}"></div>`;
+            return html + '</div>';
+        },
+
+        updateDice(d1, d2) {
+            safeSetHtml('dice1', this.getDiceFace(d1));
+            safeSetHtml('dice2', this.getDiceFace(d2));
+        },
+
+        updateCards() {
+            // FIX LỖI SAI LƯỢT: Xác định ID người chơi hiện tại
+            const currentPlayer = game.players[game.turn];
+            
+            game.players.forEach(p => {
+                const totalAssets = game.calculateTotalAssets(p);
+                const nameEl = document.getElementById(`p${p.id}-name`);
+                const card = document.getElementById(`p${p.id}-card`);
+                
+                if (nameEl && card) {
+                    if (p.isBankrupt) {
+                        if(!card.classList.contains('bankrupt')) card.classList.add('bankrupt');
+                        nameEl.innerText = p.name + " (Phá Sản)";
+                        return;
+                    }
+                    nameEl.innerText = p.name;
+                    safeSetText(`p${p.id}-money`, `${p.money}k`);
+                    const lands = properties.filter(t => t.owner === p.id).length;
+                    safeSetText(`p${p.id}-assets`, `Đất: ${lands}`);
+                    safeSetText(`p${p.id}-total`, `Tổng TS: ${totalAssets}k`);
+                    
+                    const debuffEl = document.getElementById(`p${p.id}-debuff`);
+                    if(debuffEl) {
+                        if (p.doubleRent) { debuffEl.style.display = "block"; debuffEl.innerText = "🔻 Dính X2 Thuê"; } 
+                        else if (p.rentMult === 2) { debuffEl.style.display = "block"; debuffEl.innerText = "🔻 X2 Thuê Nhà Lần Tới"; }
+                        else { debuffEl.style.display = "none"; }
+                    }
+                    const buffEl = document.getElementById(`p${p.id}-buff`);
+                    if(buffEl) {
+                        if(p.rentMult === 0.5) { buffEl.style.display = "block"; buffEl.innerText = "🛡️ Giảm 50% Thuê Lần Tới"; }
+                        else if (p.rentMult === 0) { buffEl.style.display = "block"; buffEl.innerText = "🛡️ Miễn Phí Thuê Lần Tới"; }
+                        else { buffEl.style.display = "none"; }
+                    }
+                    
+                    // Show jail card count if > 0
+                    const jc = document.getElementById(`p${p.id}-jailcard`);
+                    if(jc) {
+                        jc.style.display = p.jailCard > 0 ? 'block' : 'none';
+                        jc.innerText = `🎟️ Thẻ Ra Tù: ${p.jailCard}`;
+                    }
+
+                    // FIX: So sánh ID thay vì index để highlight đúng người chơi
+                    if(p.id === currentPlayer.id) {
+                        card.classList.add('active'); card.style.borderColor = p.colorCode; card.style.backgroundColor = `${p.colorCode}10`;
+                    } else {
+                        card.classList.remove('active'); card.style.borderColor = "#e2e8f0"; card.style.backgroundColor = "white";
+                    }
+                }
+            });
+        },
+
+        showMainBtn(type, cb) {
+            const area = document.getElementById('main-controls');
+            if(!area) return;
+            area.innerHTML = '';
+            if (game.mode === 'pve' && game.players[game.turn].isBot) {
+                const status = document.createElement('div');
+                status.innerText = `${game.players[game.turn].name} đang suy nghĩ...`;
+                status.style.fontStyle = 'italic'; status.style.color = '#64748b';
+                area.appendChild(status); return;
+            }
+            const btn = document.createElement('button');
+            if(type === 'roll') {
+                btn.className = 'btn-roll'; btn.innerText = '🎲 ĐỔ XÚC XẮC';
+                btn.onclick = () => game.rollDice();
+            }
+            area.appendChild(btn);
+        },
+
+        showJailControls(player) {
+            const area = document.getElementById('main-controls');
+            if(!area) return;
+            area.innerHTML = '';
+            if (game.mode === 'pve' && player.isBot) return;
+            const msg = document.createElement('div');
+            msg.style.marginBottom = '5px'; msg.style.fontWeight = 'bold';
+            msg.innerText = `🔒 TÙ (Lượt ${player.jailTurn}/3)`; area.appendChild(msg);
+            
+            // Nút dùng thẻ ra tù (Nếu có)
+            if(player.jailCard > 0) {
+                 const btnCard = document.createElement('button');
+                 btnCard.className = 'btn-jail-card'; btnCard.innerText = `🎟️ Dùng Thẻ (Còn: ${player.jailCard})`;
+                 btnCard.onclick = () => game.useJailCard(); 
+                 area.appendChild(btnCard);
+            }
+
+            const btnPay = document.createElement('button');
+            btnPay.className = 'btn-jail-pay'; btnPay.innerText = `💸 Trả ${CONFIG.jailFee}k`;
+            btnPay.onclick = () => game.payBail(); area.appendChild(btnPay);
+            const btnTry = document.createElement('button');
+            btnTry.className = 'btn-jail-try'; btnTry.innerText = `🎲 Thử Đổ Đôi (13.3%)`;
+            btnTry.onclick = () => game.rollDice(); area.appendChild(btnTry);
+        },
+
+        showSellUI(player, debtAmount, callback) {
+            if (game.mode === 'pve' && player.isBot) { game.aiAutoSell(player, debtAmount, callback); return; }
+            const panel = document.getElementById('prop-action-area');
+            const content = document.getElementById('dynamic-content');
+            const btns = document.getElementById('dynamic-buttons');
+            if(!panel || !content || !btns) return;
+            panel.classList.remove('event-card'); panel.classList.add('show');
+            btns.innerHTML = ''; content.innerHTML = '';
+            safeSetText('prop-title', "⚠️ THIẾU TIỀN!");
+            safeSetText('prop-desc', `Thiếu ${debtAmount - player.money}k. Chọn tài sản để bán:`);
+            const assets = properties.map((p, i) => ({...p, index: i})).filter(p => p.owner === player.id);
+            if (assets.length === 0) {
+                safeSetText('prop-desc', "Không còn tài sản để bán!");
+                const btn = document.createElement('button');
+                btn.className = 'btn-end'; btn.innerText = '🏳️ PHÁ SẢN';
+                btn.onclick = () => { ui.hidePopup(); game.declareBankruptcy(); };
+                btns.appendChild(btn); return;
+            }
+            const listContainer = document.createElement('div');
+            listContainer.style.maxHeight = '150px'; listContainer.style.overflowY = 'auto'; listContainer.style.textAlign = 'left';
+            assets.forEach(a => {
+                const sellPrice = Math.floor((a.price + (a.level * a.price * CONFIG.houseCostRatio)) * CONFIG.sellRatio);
+                const div = document.createElement('div'); div.style.marginBottom = '5px';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox'; checkbox.value = a.index; checkbox.id = `sell-chk-${a.index}`;
+                checkbox.dataset.price = sellPrice; checkbox.style.width = 'auto'; checkbox.style.marginRight = '5px';
+                const label = document.createElement('label');
+                label.htmlFor = `sell-chk-${a.index}`; label.innerText = `${a.name} (Lv${a.level}) +${sellPrice}k`;
+                label.style.fontWeight = 'normal';
+                div.appendChild(checkbox); div.appendChild(label); listContainer.appendChild(div);
+            });
+            content.appendChild(listContainer);
+            const totalDisplay = document.createElement('div');
+            totalDisplay.id = 'sell-total-display'; totalDisplay.innerText = 'Tổng bán: 0k';
+            totalDisplay.style.fontWeight = 'bold'; totalDisplay.style.color = '#10b981';
+            content.appendChild(totalDisplay);
+            listContainer.addEventListener('change', () => {
+                const checkedBoxes = listContainer.querySelectorAll('input[type="checkbox"]:checked');
+                let total = 0; checkedBoxes.forEach(cb => total += parseInt(cb.dataset.price));
+                totalDisplay.innerText = `Tổng bán: ${total}k`;
+            });
+            const btnSell = document.createElement('button');
+            btnSell.className = 'btn-sell'; btnSell.innerText = '💰 Bán';
+            
+            // --- FIX LOGIC BÁN NHÀ ---
+            btnSell.onclick = () => {
+                const checkedBoxes = listContainer.querySelectorAll('input[type="checkbox"]:checked');
+                const indices = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+                if (indices.length === 0) { alert("Chưa chọn tài sản nào!"); return; }
+                
+                game.sellProperties(indices, () => {
+                    // Kiểm tra sau khi bán tiền đã dương chưa?
+                    if (player.money >= 0) {
+                        ui.hidePopup();
+                        callback(); 
+                    } else {
+                        // Vẫn âm tiền? Kiểm tra xem còn tài sản không?
+                        const remaining = properties.filter(p => p.owner === player.id);
+                        if(remaining.length === 0) {
+                            alert("Đã bán hết nhà mà vẫn không đủ trả nợ! Tuyên bố PHÁ SẢN!");
+                            ui.hidePopup();
+                            game.declareBankruptcy();
+                        } else {
+                            alert(`Vẫn thiếu tiền (${player.money}k)! Cần bán thêm.`);
+                            // Gọi lại UI bán nhà để refresh danh sách
+                            ui.showSellUI(player, 0, callback);
+                        }
+                    }
+                });
+            };
+
+            btns.appendChild(btnSell);
+             const btnDie = document.createElement('button');
+            btnDie.className = 'btn-end'; btnDie.innerText = '🏳️ PHÁ SẢN';
+            btnDie.style.marginTop = '5px'; btnDie.style.background = '#64748b';
+            btnDie.onclick = () => { ui.hidePopup(); game.declareBankruptcy(); };
+            btns.appendChild(btnDie);
+        },
+
+        showUpgradeOptions(tile, onConfirm) {
+            const content = document.getElementById('dynamic-content'); if(!content) return;
+            content.innerHTML = '';
+            const current = tile.level;
+            const select = document.createElement('select'); select.id = 'upgrade-select';
+            if (current === 0) {
+                let accumCost = 0;
+                for (let i = 1; i <= 4; i++) {
+                    accumCost += getUpgradePrice(tile.price, i);
+                    select.add(new Option(`Xây Cấp ${i} (-${accumCost}k)`, i));
+                }
+            } else if (current < 4) {
+                let accumCost = 0;
+                for (let i = current + 1; i <= 4; i++) {
+                    accumCost += getUpgradePrice(tile.price, i);
+                    select.add(new Option(`Lên Cấp ${i} (-${accumCost}k)`, i));
+                }
+            } else if (current === 4) {
+                let cost = getUpgradePrice(tile.price, 5);
+                select.add(new Option(`Lên KHÁCH SẠN (-${cost}k)`, 5));
+            }
+            content.appendChild(select);
+            return () => {
+                const lv = parseInt(document.getElementById('upgrade-select').value);
+                let totalCost = 0;
+                if (current === 4 && lv === 5) totalCost = getUpgradePrice(tile.price, 5);
+                else for(let l = current + 1; l <= lv; l++) totalCost += getUpgradePrice(tile.price, l);
+                onConfirm(lv, totalCost);
+            };
+        },
+
+        showForceSellUI(opponent, callback) {
+             if (game.mode === 'pve' && game.players[game.turn].isBot) { game.aiAutoDestroy(opponent, callback); return; }
+            const panel = document.getElementById('prop-action-area');
+            const content = document.getElementById('dynamic-content');
+            const btns = document.getElementById('dynamic-buttons');
+            if(!panel) return;
+            panel.classList.remove('event-card'); panel.classList.add('show');
+            btns.innerHTML = ''; content.innerHTML = '';
+            safeSetText('prop-title', "📉 ÉP BÁN NHÀ");
+            safeSetText('prop-desc', `Chọn 1 nhà của ${opponent.name} để ép bán (hoàn 100% tiền):`);
+            const targets = properties.map((p, i) => ({...p, index: i})).filter(p => p.owner === opponent.id && p.level >= 1 && p.level < 5);
+            const select = document.createElement('select'); select.id = 'force-sell-select';
+            targets.forEach(a => {
+                let totalCost = a.price; for(let l=1; l<=a.level; l++) totalCost += getUpgradePrice(a.price, l);
+                const opt = document.createElement('option'); opt.value = a.index; opt.text = `${a.name} (Lv${a.level}) - Hoàn: ${totalCost}k`;
+                select.appendChild(opt);
+            });
+            content.appendChild(select);
+            const btnForce = document.createElement('button');
+            btnForce.className = 'btn-sell'; btnForce.innerText = '📉 Ép Bán';
+            btnForce.onclick = () => {
+                const idx = parseInt(document.getElementById('force-sell-select').value);
+                callback(idx);
+            };
+            btns.appendChild(btnForce); this.addSkipBtn(btns);
+        },
+
+        showDestroyUI(opponent, callback) {
+            if (game.mode === 'pve' && game.players[game.turn].isBot) { game.aiAutoDestroy(opponent, callback); return; }
+            const panel = document.getElementById('prop-action-area');
+            const content = document.getElementById('dynamic-content');
+            const btns = document.getElementById('dynamic-buttons');
+            if(!panel) return;
+            panel.classList.remove('event-card'); panel.classList.add('show');
+            btns.innerHTML = ''; content.innerHTML = '';
+            safeSetText('prop-title', "💣 PHÁ NHÀ ĐỐI THỦ");
+            safeSetText('prop-desc', `Chọn 1 tài sản của ${opponent.name} để phá hủy:`);
+            const targets = properties.map((p, i) => ({...p, index: i})).filter(p => p.owner === opponent.id && p.level < 5); 
+            const select = document.createElement('select'); select.id = 'destroy-select';
+            targets.forEach(a => {
+                const opt = document.createElement('option'); opt.value = a.index; opt.text = `${a.name} (Lv${a.level})`;
+                select.appendChild(opt);
+            });
+            content.appendChild(select);
+            const btnDestroy = document.createElement('button');
+            btnDestroy.className = 'btn-destroy'; btnDestroy.innerText = '💣 Phá Hủy';
+            btnDestroy.onclick = () => {
+                const idx = parseInt(document.getElementById('destroy-select').value);
+                callback(idx);
+            };
+            btns.appendChild(btnDestroy);
+        },
+
+        showCard(titleStr, icon, descStr, okCallback, cancelCallback = null, okText = "OK", cancelText = "Bỏ qua") {
+            const overlay = document.getElementById('card-overlay');
+            if(!overlay) return;
+            const cTitle = document.getElementById('card-title');
+            const cIcon = document.getElementById('card-icon');
+            const cDesc = document.getElementById('card-desc');
+            const btnArea = document.getElementById('card-btns-area');
+            
+            cTitle.innerText = titleStr; cIcon.innerText = icon; cDesc.innerText = descStr;
+            const card = document.getElementById('game-card-display');
+            
+            // Reset class
+            card.className = 'game-card'; 
+            if (titleStr.includes("TỐT") || titleStr.includes("LÃI") || titleStr.includes("NHẬN") || titleStr.includes("TRÚNG") || titleStr.includes("Giảm") || titleStr.includes("Miễn")) card.classList.add('good');
+            else if (titleStr.includes("XẤU") || titleStr.includes("MẤT") || titleStr.includes("PHẠT") || titleStr.includes("LỖ") || titleStr.includes("X2") || titleStr.includes("Trách nhiệm")) card.classList.add('bad');
+            else card.classList.add('chance');
+            
+            // Reset buttons
+            btnArea.innerHTML = '';
+            
+            // OK Button
+            const btnOk = document.createElement('button');
+            btnOk.className = 'btn-card-ok';
+            btnOk.innerText = okText;
+            btnOk.onclick = () => { overlay.style.display = 'none'; if(okCallback) okCallback(); };
+            btnArea.appendChild(btnOk);
+
+            // Cancel Button (If needed)
+            if(cancelCallback) {
+                const btnCancel = document.createElement('button');
+                btnCancel.className = 'btn-card-cancel';
+                btnCancel.innerText = cancelText;
+                btnCancel.onclick = () => { overlay.style.display = 'none'; if(cancelCallback) cancelCallback(); };
+                btnArea.appendChild(btnCancel);
+            }
+
+            overlay.style.display = 'flex';
+            card.style.animation = 'none'; card.offsetHeight; 
+            card.style.animation = 'flipCardIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards';
+
+            if (game.mode === 'pve' && game.players[game.turn].isBot) {
+                // Máy tự động chọn "Giữ" nếu là thẻ bài tốt
+                setTimeout(() => { 
+                    overlay.style.display = 'none'; 
+                    if(okCallback) okCallback(); 
+                }, 2500);
+            }
+        },
+
+        showAction(type, data) {
+            if (game.mode === 'pve' && game.players[game.turn].isBot) { game.aiDecide(type, data); return; }
+            const panel = document.getElementById('prop-action-area');
+            const content = document.getElementById('dynamic-content');
+            const btns = document.getElementById('dynamic-buttons');
+            if(type === 'notification') return; 
+            if(!panel) return;
+            panel.className = 'prop-info show';
+            btns.innerHTML = ''; content.innerHTML = ''; 
+            safeSetText('prop-title', data.name || "Thông báo");
+            safeSetText('prop-desc', ""); 
+            if(type === 'buy') {
+                const upgradeCost = getUpgradePrice(data.price, 1);
+                safeSetHtml('prop-desc', `<strong>${data.name}</strong><br>Giá mua đất: <span style="color:#d97706">${data.price}k</span><br>Giá xây nhà (Cấp 1): <span style="color:#2563eb">${upgradeCost}k</span>`);
+                const b1 = document.createElement('button');
+                b1.className = 'btn-buy'; b1.innerText = 'Mua Ngay';
+                b1.onclick = () => game.buy(data);
+                btns.appendChild(b1); this.addSkipBtn(btns);
+            }
+            else if(type === 'upgrade') {
+                const nextLv = data.tile.level + 1;
+                const upgradeCost = getUpgradePrice(data.tile.price, nextLv);
+                safeSetHtml('prop-desc', `<strong>${data.tile.name}</strong><br>Hiện tại: Cấp ${data.tile.level}<br>Chi phí nâng cấp tiếp theo: <span style="color:#2563eb">${upgradeCost}k</span>`);
+                const confirmFn = this.showUpgradeOptions(data.tile, (l, c) => game.upgrade(l, c));
+                const b1 = document.createElement('button');
+                b1.className = 'btn-upgrade'; b1.innerText = 'Nâng Cấp';
+                b1.onclick = confirmFn;
+                btns.appendChild(b1); this.addSkipBtn(btns);
+            }
+            else if(type === 'pay') {
+                safeSetText('prop-desc', `Trả ${data.rent}k cho ${data.ownerName}`);
+                const b1 = document.createElement('button');
+                b1.className = 'btn-pay'; b1.innerText = 'Thanh toán';
+                b1.onclick = data.onPay; btns.appendChild(b1);
+            }
+            else if(type === 'buyback_offer') {
+                 safeSetText('prop-desc', data.desc);
+                 const bBuy = document.createElement('button');
+                 bBuy.className = 'btn-buy'; bBuy.innerText = `Mua Lại (${data.price}k)`;
+                 bBuy.onclick = data.onBuy; btns.appendChild(bBuy);
+                 const bSkip = document.createElement('button');
+                 bSkip.className = 'btn-end'; bSkip.innerText = 'Bỏ qua';
+                 bSkip.onclick = data.onSkip; btns.appendChild(bSkip);
+             }
+            else if(type === 'fly') {
+                safeSetText('prop-desc', `Vé bay: ${CONFIG.planeFee}k`);
+                const select = document.createElement('select'); select.id = 'fly-dest-select';
+                TILES.forEach((t, i) => select.add(new Option(`${i}. ${t.name}`, i)));
+                content.appendChild(select);
+                const b1 = document.createElement('button');
+                b1.className = 'btn-buy'; b1.innerText = 'Bay Luôn';
+                b1.onclick = () => game.confirmFly();
+                btns.appendChild(b1); this.addSkipBtn(btns);
+            }
+            else if(type === 'notification') {
+                safeSetText('prop-desc', data.desc);
+            }
+        },
+
+        addSkipBtn(parent) {
+            const b = document.createElement('button');
+            b.className = 'btn-end'; b.innerText = 'Bỏ qua';
+            b.onclick = () => { ui.hidePopup(); game.continueTurn(); };
+            parent.appendChild(b);
+        },
+
+        safeSetHtml(id, html) { // Utility safe function inside UI object too if needed
+             const el = document.getElementById(id);
+             if(el) el.innerHTML = html;
+        }
+    };
+
+    var game = {
+        players: [], turn: 0, isMoving: false, doubleCount: 0, 
+        timerInterval: null, timeLimit: 0, isPaused: false,
+        soundEnabled: true, mode: 'pvp', musicEnabled: false,
+        musicVolume: 0.3, sfxVolume: 1.0, aiTimer: null,
+        // Variables for Draw Lots
+        orderCards: [], drawOrderSteps: 0,
+
+        setMusicVolume(val) {
+            this.musicVolume = parseFloat(val);
+            const audio = document.getElementById('bg-music');
+            if(audio) audio.volume = this.musicVolume;
+            const setup = document.getElementById('setup-music-vol'); if(setup) setup.value = val;
+            const ingame = document.getElementById('ingame-music-vol'); if(ingame) ingame.value = val;
+        },
+
+        setSfxVolume(val) {
+            this.sfxVolume = parseFloat(val);
+            const setup = document.getElementById('setup-sfx-vol'); if(setup) setup.value = val;
+            const ingame = document.getElementById('ingame-sfx-vol'); if(ingame) ingame.value = val;
+        },
+        
+        setDoubleRule(isChecked) {
+            CONFIG.allowDoubleTurn = isChecked;
+            // Sync checkbox
+            const setup = document.getElementById('setup-double-turn'); if(setup) setup.checked = isChecked;
+            const ingame = document.getElementById('ingame-double-turn'); if(ingame) ingame.checked = isChecked;
+        },
+
+        toggleSound() {
+            this.soundEnabled = !this.soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            if (btn) {
+                if(this.soundEnabled) { btn.innerText = "🔊 SFX"; btn.style.opacity = "1"; } 
+                else { btn.innerText = "🔇 SFX"; btn.style.opacity = "0.6"; }
+            }
+        },
+        
+        toggleMusic() {
+            const audio = document.getElementById('bg-music');
+            const btn = document.getElementById('btn-music');
+            if(!audio) return;
+            if (audio.paused) {
+                audio.currentTime = 0; 
+                audio.volume = this.musicVolume;
+                audio.play().catch(e => console.log("Không thể phát nhạc:", e));
+                this.musicEnabled = true;
+                if(btn) { btn.style.opacity = "1"; btn.innerText = "🎵 Music: ON"; }
+            } else {
+                audio.pause();
+                audio.currentTime = 0; 
+                this.musicEnabled = false;
+                if(btn) { btn.style.opacity = "0.6"; btn.innerText = "🎵 Music: OFF"; }
+            }
+        },
+
+        togglePause() {
+            if(this.timeLimit <= 0) return;
+            this.isPaused = !this.isPaused;
+            const btn = document.getElementById('btn-pause');
+            const timerBox = document.getElementById('timer-box');
+            if (this.isPaused) {
+                if(btn) btn.innerText = "▶️"; 
+                if(timerBox) timerBox.classList.add('paused');
+                ui.log("⏸️ GAME ĐÃ TẠM DỪNG!");
+                const controls = document.getElementById('main-controls');
+                if(controls) controls.style.pointerEvents = 'none';
+            } else {
+                if(btn) btn.innerText = "⏸️"; 
+                if(timerBox) timerBox.classList.remove('paused');
+                ui.log("▶️ GAME TIẾP TỤC!");
+                const controls = document.getElementById('main-controls');
+                if(controls) controls.style.pointerEvents = 'auto';
+            }
+        },
+        
+        showGuide() { document.getElementById('guide-modal').style.display = 'flex'; },
+        hideGuide() { document.getElementById('guide-modal').style.display = 'none'; },
+
+        // --- MÀN HÌNH BỐC THĂM (New Feature) ---
+        startOrderSelection() {
+             const setup = document.getElementById('setup-screen');
+             if(setup) setup.style.display = 'none';
+             const orderScreen = document.getElementById('order-screen');
+             if(orderScreen) orderScreen.style.display = 'flex';
+             
+             // Ẩn nút Start game, hiện lại container
+             const btn = document.getElementById('btn-start-after-order');
+             if(btn) btn.style.display = 'none';
+             
+             this.orderCards = [];
+             this.drawOrderSteps = 0;
+             const cardContainer = document.getElementById('order-card-container');
+             cardContainer.innerHTML = '';
+             
+             // Tạo mảng số ngẫu nhiên từ 1 đến N
+             let numbers = [];
+             for(let i=1; i<=this.players.length; i++) numbers.push(i);
+             // Shuffle
+             numbers.sort(() => Math.random() - 0.5);
+             
+             this.orderCards = numbers.map(n => ({ val: n, pickedBy: null }));
+             
+             // Render cards
+             this.orderCards.forEach((c, idx) => {
+                 const card = document.createElement('div');
+                 card.className = 'order-card';
+                 card.id = `order-card-${idx}`;
+                 card.onclick = () => this.onCardPick(idx);
+                 
+                 const faceFront = document.createElement('div');
+                 faceFront.className = 'order-card-face order-card-front';
+                 faceFront.innerText = '?';
+                 
+                 const faceBack = document.createElement('div');
+                 faceBack.className = 'order-card-face order-card-back';
+                 faceBack.innerHTML = `<span style="font-size:2.5rem; color:#1e293b;">${c.val}</span>`;
+                 
+                 const mark = document.createElement('div');
+                 mark.className = 'order-player-mark';
+                 mark.id = `mark-${idx}`;
+                 
+                 card.appendChild(faceFront);
+                 card.appendChild(faceBack);
+                 card.appendChild(mark);
+                 cardContainer.appendChild(card);
+             });
+             
+             this.updateOrderMsg();
+        },
+        
+        updateOrderMsg() {
+            const pName = this.players[this.drawOrderSteps].name;
+            safeSetText('order-msg', `Người chơi ${pName}, hãy chọn 1 lá bài!`);
+        },
+        
+        onCardPick(idx) {
+            const cardData = this.orderCards[idx];
+            if(cardData.pickedBy !== null) return; // Đã chọn rồi
+            
+            const currentPlayer = this.players[this.drawOrderSteps];
+            cardData.pickedBy = currentPlayer;
+            
+            // Mark visually
+            const cardEl = document.getElementById(`order-card-${idx}`);
+            cardEl.classList.add('disabled');
+            const mark = document.getElementById(`mark-${idx}`);
+            mark.innerText = currentPlayer.name;
+            mark.style.color = currentPlayer.colorCode;
+            mark.style.display = 'block';
+            
+            this.drawOrderSteps++;
+            
+            if(this.drawOrderSteps >= this.players.length) {
+                // Done picking
+                safeSetText('order-msg', "Đang lật bài...");
+                setTimeout(() => this.revealOrder(), 1000);
+            } else {
+                this.updateOrderMsg();
+            }
+        },
+        
+        revealOrder() {
+            // Flip all cards
+            this.orderCards.forEach((c, idx) => {
+                const cardEl = document.getElementById(`order-card-${idx}`);
+                cardEl.classList.add('flipped');
+            });
+            
+            // Sắp xếp lại players theo giá trị lá bài
+            // c.pickedBy là object player, c.val là số thứ tự (1 là đi đầu)
+            // Tạo map tạm
+            const newOrder = [];
+            this.orderCards.forEach(c => {
+                newOrder.push({ p: c.pickedBy, order: c.val });
+            });
+            newOrder.sort((a,b) => a.order - b.order);
+            
+            // Cập nhật lại mảng players chính thức
+            this.players = newOrder.map(item => item.p);
+            
+            let resultMsg = "Thứ tự đi: ";
+            this.players.forEach((p, i) => {
+                resultMsg += `${i+1}. ${p.name} `;
+            });
+            safeSetText('order-msg', resultMsg);
+            
+            const btn = document.getElementById('btn-start-after-order');
+            if(btn) btn.style.display = 'inline-block';
+        },
+        
+        startAfterOrder() {
+            document.getElementById('order-screen').style.display = 'none';
+            document.querySelector('.game-container').style.display = 'flex';
+            this.init();
+        },
+
+        startGame() {
+            try {
+                const countEl = document.getElementById('player-count');
+                if(!countEl) return;
+                const count = parseInt(countEl.value);
+                CONFIG.startMoney = parseInt(document.getElementById('start-money').value);
+                this.timeLimit = parseInt(document.getElementById('time-limit').value) * 60;
+                this.mode = document.getElementById('game-mode').value;
+
+                this.players = [];
+                const usedColors = new Set();
+
+                for(let i=1; i<=count; i++) {
+                    let name = document.getElementById(`p${i}-name-input`).value.trim() || `Đại Gia ${i}`;
+                    let colorCode = document.getElementById(`p${i}-color-select`).value;
+                    
+                    if(usedColors.has(colorCode)) {
+                        alert(`❌ Lỗi: Người chơi ${i} chọn màu trùng với người khác! Vui lòng chọn màu khác.`);
+                        return;
+                    }
+                    usedColors.add(colorCode);
+
+                    let isBot = (this.mode === 'pve' && i > 1); 
+                    if(isBot) name = `MÁY ${i-1} (AI)`;
+                    this.players.push({
+                        id: i, name: name, 
+                        colorCode: colorCode, 
+                        money: CONFIG.startMoney, 
+                        pos: 0, jailed: false, jailTurn: 0, doubleRent: false,
+                        rentMult: 1, jailCard: 0, // Init jailCard
+                        isBot: isBot, isBankrupt: false
+                    });
+                }
+                
+                this.toggleMusic();
+
+                // Check mode for Order Selection
+                if (this.mode === 'pvp') {
+                    this.startOrderSelection();
+                } else {
+                    document.getElementById('setup-screen').style.display = 'none';
+                    document.querySelector('.game-container').style.display = 'flex';
+                    this.init();
+                }
+            } catch (e) { alert("Lỗi: " + e.message); }
+        },
+
+        init() {
+            properties = TILES.map(t => ({ ...t, owner: null, level: 0 }));
+            this.turn = 0; this.isMoving = false; this.doubleCount = 0;
+            this.isPaused = false;
+            
+            ui.hidePopup();
+            safeSetHtml('main-controls', '');
+            
+            ui.logHistory = []; 
+            safeSetHtml('log-content', '<div style="text-align:center; color:#64748b; font-style:italic;">Chưa có hoạt động nào...</div>');
+            
+            ui.createPlayerCards();
+
+            const timerBox = document.getElementById('timer-box');
+            if (this.timeLimit > 0 && timerBox) {
+                timerBox.style.display = 'block';
+                this.startTimer();
+            } else if(timerBox) {
+                timerBox.style.display = 'none';
+            }
+
+            document.addEventListener('click', () => ui.hideTileInfo());
+            ui.renderBoard(); ui.updateCards(); ui.updateDice(1, 1);
+            ui.log("🔥 Chào mừng đến với Cờ Tỷ Phú!");
+            this.setupTurn();
+        },
+
+        startTimer() {
+            const display = document.getElementById('timer-box');
+            this.timerInterval = setInterval(() => {
+                if (this.isPaused) return; 
+                this.timeLimit--;
+                const m = Math.floor(this.timeLimit / 60);
+                const s = this.timeLimit % 60;
+                if(display) display.innerText = `⏳ ${m}:${s < 10 ? '0'+s : s}`;
+                if (this.timeLimit <= 0) { clearInterval(this.timerInterval); this.endGameByTime(); }
+            }, 1000);
+        },
+
+        endGameByTime() {
+            ui.hidePopup(); safeSetHtml('main-controls', '');
+            let ranking = [...this.players].sort((a,b) => this.calculateTotalAssets(b) - this.calculateTotalAssets(a));
+            let msg = `HẾT GIỜ!\n`;
+            ranking.forEach(p => { msg += `${p.name}: ${this.calculateTotalAssets(p)}k\n`; });
+            msg += `🏆 ${ranking[0].name} THẮNG!`;
+            alert(msg); this.restart(true);
+        },
+
+        calculateTotalAssets(p) {
+            if (p.isBankrupt) return 0;
+            const cash = p.money;
+            const propertyVal = properties
+                .filter(t => t.owner === p.id)
+                .reduce((sum, t) => {
+                    let val = t.price;
+                    for(let l=1; l<=t.level; l++) val += getUpgradePrice(t.price, l);
+                    return sum + val;
+                }, 0);
+            return cash + propertyVal;
+        },
+
+        restart(force) {
+            if (!force) {
+                if (!confirm("Bạn có chắc muốn chơi lại từ đầu không?")) return;
+            }
+            clearInterval(this.timerInterval);
+            clearTimeout(this.aiTimer); 
+
+            // Tắt nhạc an toàn
+            const audio = document.getElementById('bg-music');
+            if (audio) {
+                audio.pause();
+                audio.currentTime = 0;
+            }
+            this.musicEnabled = false;
+            
+            const btnMusic = document.getElementById('btn-music');
+            if(btnMusic) {
+                btnMusic.style.opacity = "0.6";
+                btnMusic.innerText = "🎵 Music: OFF";
+            }
+            
+            ui.hidePopup();
+            safeSetHtml('main-controls', '');
+            
+            document.getElementById('setup-screen').style.display = 'flex';
+            document.querySelector('.game-container').style.display = 'none';
+            document.getElementById('order-screen').style.display = 'none';
+        },
+
+        setupTurn() {
+            const activePlayers = this.players.filter(p => !p.isBankrupt);
+            if (activePlayers.length === 1) {
+                alert(`🏆 CHÚC MỪNG ${activePlayers[0].name} VÔ ĐỊCH!`);
+                this.restart(true);
+                return;
+            }
+
+            const p = this.players[this.turn];
+            if (p.isBankrupt) {
+                this.endTurn(false);
+                return;
+            }
+
+            safeSetText('turn-msg', `Lượt: ${p.name}`);
+            const tMsg = document.getElementById('turn-msg');
+            if(tMsg) tMsg.style.color = p.colorCode;
+            
+            ui.updateCards();
+
+            if (this.mode === 'pve' && p.isBot) { this.aiTurn(p); return; }
+            if (p.jailed) ui.showJailControls(p); else ui.showMainBtn('roll');
+        },
+        
+        aiTurn(p) {
+            ui.showMainBtn('roll'); 
+            this.aiTimer = setTimeout(() => {
+                if (this.mode !== 'pve' || !this.players[this.turn].isBot) return;
+                
+                // AI Logic cho Tù
+                if (p.jailed) {
+                     if (p.jailCard > 0) this.useJailCard();
+                     else if (p.money > 1000) this.payBail(); 
+                     else this.rollDice();
+                } else this.rollDice();
+            }, 1000);
+        },
+
+        aiDecide(type, data) {
+            this.aiTimer = setTimeout(() => {
+                if (this.mode !== 'pve' || !this.players[this.turn].isBot) return;
+                const p = this.players[this.turn];
+                const SAFE_BUFFER = 300; 
+
+                if (type === 'buy') {
+                    const upgradeCost = getUpgradePrice(data.price, 1);
+                    const totalCost = data.price + upgradeCost;
+                    if (p.money >= totalCost + SAFE_BUFFER) {
+                        this.buy(data); 
+                    } else if (p.money >= data.price + SAFE_BUFFER) {
+                        this.buy(data); 
+                    } else {
+                        this.continueTurn(); 
+                    }
+                }
+                else if (type === 'upgrade') {
+                    const nextLv = data.tile.level + 1;
+                    const cost = getUpgradePrice(data.tile.price, nextLv);
+                    if (p.money >= cost + 500) this.upgrade(nextLv, cost); else this.continueTurn();
+                }
+                else if (type === 'pay') { data.onPay(); }
+                else if (type === 'buyback_offer') {
+                    if (p.money >= data.price + 1000) data.onBuy(); else data.onSkip();
+                }
+                else if (type === 'fly') {
+                     const randomDest = Math.floor(Math.random() * TILES.length);
+                     const steps = (randomDest - p.pos + TILES.length) % TILES.length;
+                     if(p.money >= CONFIG.planeFee + SAFE_BUFFER) {
+                        p.money -= CONFIG.planeFee; 
+                        ui.log(`✈️ (AI) Bay đến ô ${randomDest}`, -CONFIG.planeFee); 
+                        ui.hidePopup();
+                        this.move(p, steps, false);
+                    } else this.continueTurn();
+                }
+                else if (type === 'notification') { this.continueTurn(); }
+            }, 1000);
+        },
+
+        aiAutoSell(player, debt, callback) {
+            const assets = properties.map((p, i) => ({...p, index: i})).filter(p => p.owner === player.id);
+            assets.sort((a, b) => a.price - b.price);
+            
+            if (assets.length === 0) {
+                this.declareBankruptcy();
+                return;
+            }
+
+            const tile = assets[0];
+            const val = Math.floor((tile.price + (tile.price * CONFIG.houseCostRatio * tile.level)) * CONFIG.sellRatio);
+            
+            ui.log(`🤖 Máy bán ${tile.name}`, val);
+            player.money += val;
+            properties[tile.index].owner = null;
+            properties[tile.index].level = 0;
+            ui.renderBoard();
+            ui.updateCards();
+            ui.hidePopup();
+            
+            this.aiTimer = setTimeout(() => {
+                this.aiAutoSell(player, debt, callback);
+            }, 1000);
+        },
+        
+        aiAutoDestroy(opponent, callback) {
+             const targets = properties.map((p, i) => ({...p, index: i})).filter(p => p.owner === opponent.id && p.level < 5);
+             if(targets.length > 0) {
+                 const target = targets[Math.floor(Math.random() * targets.length)];
+                 callback(target.index);
+             } else this.continueTurn();
+        },
+        
+        // --- JAIL LOGIC ---
+        useJailCard() {
+             const p = this.players[this.turn];
+             if(p.jailCard > 0) {
+                 p.jailCard--;
+                 p.jailed = false;
+                 p.jailTurn = 0;
+                 ui.log(`🎟️ Dùng thẻ thoát tù!`, 0);
+                 ui.updateCards();
+                 
+                 // Sau khi dùng thẻ, được đi tiếp luôn hay qua lượt? Thường là được đi luôn
+                 if (this.mode === 'pve' && p.isBot) {
+                    this.aiTimer = setTimeout(() => { if (this.mode !== 'pve' || !this.players[this.turn].isBot) return; this.rollDice(); }, 1000);
+                 } else ui.showMainBtn('roll');
+             }
+        },
+
+        payBail() {
+            const p = this.players[this.turn];
+            if (p.money >= CONFIG.jailFee) {
+                p.money -= CONFIG.jailFee; p.jailed = false; p.jailTurn = 0; 
+                ui.log(`💸 Đã trả phí ra tù`, -CONFIG.jailFee); ui.updateCards(); 
+                if (this.mode === 'pve' && p.isBot) {
+                    this.aiTimer = setTimeout(() => { if (this.mode !== 'pve' || !this.players[this.turn].isBot) return; this.rollDice(); }, 1000);
+                } else ui.showMainBtn('roll');
+            } else {
+                if (this.mode === 'pve' && p.isBot) this.rollDice(); else alert("Không đủ tiền trả!");
+            }
+        },
+
+        async rollDice() {
+            if(this.isMoving) return; this.isMoving = true; ui.hidePopup();
+            playShakeSound(); 
+            let count = 0;
+            const interval = setInterval(() => {
+                ui.updateDice(Math.ceil(Math.random()*6), Math.ceil(Math.random()*6));
+                if(++count > 10) clearInterval(interval);
+            }, 50);
+            await new Promise(r => setTimeout(r, 600));
+
+            const p = this.players[this.turn];
+            if (p.jailed && p.jailTurn >= 3) { p.jailed = false; p.jailTurn = 0; ui.log("🔓 Hết hạn tù! Được tự do."); }
+
+            let d1 = Math.ceil(Math.random()*6), d2 = Math.ceil(Math.random()*6);
+            if (p.jailed) { if (Math.random() < 0.133) d2 = d1; else do { d2 = Math.ceil(Math.random()*6); } while(d1===d2); }
+            
+            const total = d1 + d2, isDouble = d1 === d2;
+            ui.updateDice(d1, d2); ui.log(`${p.name} đổ: ${d1} & ${d2}`);
+
+            if(p.jailed) {
+                this.doubleCount = 0;
+                if(isDouble) {
+                    ui.log("🔓 Đổ đôi! Ra tù!"); p.jailed = false; p.jailTurn = 0; await this.move(p, total);
+                } else {
+                    p.jailTurn++; ui.log(`🔒 Không đôi (${p.jailTurn}/3)`); this.endTurn(false);
+                }
+                return;
+            }
+
+            if(isDouble) {
+                if(++this.doubleCount >= 3) {
+                    ui.log("🚨 3 lần đôi! VÀO TÙ!"); p.jailed = true; p.pos = 8; this.doubleCount = 0;
+                    ui.renderTokens(); this.endTurn(true); return;
+                }
+                ui.log(`🎲 Đổ đôi! Đi tiếp (${this.doubleCount}/3)`);
+            } else this.doubleCount = 0;
+            await this.move(p, total, isDouble);
+        },
+
+        async move(p, steps, isDoubleTurn) {
+            for(let i=0; i<steps; i++) {
+                p.pos = (p.pos + 1) % TILES.length;
+                if(p.pos === 0) { p.money += CONFIG.salary; ui.log(`🔄 Nhận lương`, CONFIG.salary); }
+                ui.renderTokens(); await new Promise(r => setTimeout(r, CONFIG.animSpeed));
+            }
+            ui.updateCards();
+            this.triggerTile(p, isDoubleTurn);
+        },
+
+        triggerTile(p, isDoubleTurn) {
+            const tile = properties[p.pos];
+            game.continueTurn = () => {
+                // Kiểm tra luật Đổ Đôi (CONFIG.allowDoubleTurn)
+                if(isDoubleTurn && !p.jailed && CONFIG.allowDoubleTurn) { 
+                    this.aiTimer = setTimeout(() => { 
+                        this.isMoving = false; ui.hidePopup(); 
+                        if(game.mode === 'pve' && p.isBot) game.aiTurn(p); 
+                        else ui.showMainBtn('roll'); 
+                    }, 1500); 
+                }
+                else this.endTurn(true);
+            };
+
+            if(tile.type === 'prop') {
+                if(tile.owner === null) ui.showAction('buy', tile);
+                else if(tile.owner === p.id) {
+                    if(tile.level < 5) ui.showAction('upgrade', { tile: tile }); else { ui.log("Max cấp."); game.continueTurn(); }
+                } else this.payRent(p, tile);
+            }
+            else if(tile.type === 'tax') this.hitTax();
+            else if(tile.type === 'jail') { ui.log("🔒 BỊ BẮT!"); p.jailed = true; p.jailTurn = 0; this.doubleCount = 0; ui.updateCards(); this.endTurn(true); }
+            else if(tile.type === 'plane') ui.showAction('fly', tile);
+            else if(tile.type === 'blackmarket') this.hitBlackMarket(p);
+            else if(tile.type === 'chance' || tile.type === 'luck') this.randomEvent(p);
+            else game.continueTurn();
+        },
+
+        buy(data) {
+            const p = this.players[this.turn];
+            if(p.money >= data.price) {
+                p.money -= data.price; properties[p.pos].owner = p.id;
+                ui.log(`🎉 Mua ${data.name}`, -data.price); 
+                ui.animateBuilding(p.pos); ui.renderBoard(); ui.updateCards();
+                
+                const cost = getUpgradePrice(properties[p.pos].price, 1);
+                if (p.isBot && p.money < cost + 300) {
+                     ui.hidePopup(); game.continueTurn();
+                } else if (p.money >= cost) {
+                    ui.showAction('upgrade', { tile: properties[p.pos], name: "🏠 XÂY NHÀ?", desc: "Xây luôn không?" });
+                } else { 
+                    ui.hidePopup(); game.continueTurn(); 
+                }
+            } else alert("Thiếu tiền!");
+        },
+
+        upgrade(level, cost) {
+            const p = this.players[this.turn];
+            if(p.money >= cost) {
+                p.money -= cost; properties[p.pos].level = level;
+                ui.log(`🔨 Nâng cấp Lv${level}`, -cost);
+                ui.animateBuilding(p.pos); ui.renderBoard(); ui.updateCards(); ui.hidePopup(); game.continueTurn();
+            } else alert("Thiếu tiền!");
+        },
+
+        payRent(p, tile) {
+            if (tile.type !== 'prop') { game.continueTurn(); return; }
+            const owner = this.players.find(pl => pl.id === tile.owner);
+            if (!owner || owner.isBankrupt) { ui.log("Đất vô chủ/phá sản. Miễn phí!"); game.continueTurn(); return; }
+            
+            let rent = getRentPrice(tile);
+            if (p.rentMult !== 1) {
+                rent = Math.floor(rent * p.rentMult);
+                if (p.rentMult > 1) ui.log(`⚠️ Bị phạt X${p.rentMult} tiền thuê!`);
+                else if (p.rentMult < 1) ui.log(`🛡️ Được giảm tiền thuê!`);
+                p.rentMult = 1; ui.updateCards(); 
+            }
+
+            const houseVal = Math.floor(tile.price * CONFIG.houseCostRatio * tile.level);
+            const totalVal = tile.price + houseVal;
+            const buybackPrice = totalVal * 2;
+
+            const offerBuyBack = () => {
+                 if (p.money >= buybackPrice) {
+                     ui.showAction('buyback_offer', {
+                         name: "MUA LẠI NHÀ?",
+                         desc: `Mua lại ${tile.name} của ${owner.name}?\nGiá mua lại: ${buybackPrice}k (200%)`,
+                         price: buybackPrice,
+                         onBuy: () => {
+                            p.money -= buybackPrice; owner.money += buybackPrice; tile.owner = p.id;
+                            ui.log(`🤝 Mua lại ${tile.name}!`, -buybackPrice);
+                            ui.renderBoard(); ui.updateCards(); ui.hidePopup(); game.continueTurn();
+                         },
+                         onSkip: () => { ui.hidePopup(); game.continueTurn(); }
+                     });
+                 } else game.continueTurn();
+            };
+
+            const doPay = () => {
+                if (p.money < rent) ui.showSellUI(p, rent, doPay); 
+                else {
+                    ui.log(`💸 Trả tiền thuê cho ${owner.name}`, -rent);
+                    p.money -= rent; owner.money += rent; ui.updateCards(); offerBuyBack();
+                }
+            };
+            ui.showAction('pay', { ...tile, rent: rent, ownerName: owner.name, onPay: doPay });
+        },
+
+        sellProperties(indices, cb) {
+            const p = this.players[this.turn];
+            let total = 0;
+            indices.forEach(idx => {
+                const tile = properties[idx];
+                const val = Math.floor((tile.price + (tile.price * CONFIG.houseCostRatio * tile.level)) * CONFIG.sellRatio);
+                p.money += val; tile.owner = null; tile.level = 0; total += val;
+            });
+            ui.log(`💰 Bán tài sản`, total); ui.renderBoard(); ui.updateCards(); cb();
+        },
+
+        declareBankruptcy() {
+            const p = this.players[this.turn];
+            p.isBankrupt = true;
+            ui.log(`🏳️ ${p.name} PHÁ SẢN!`);
+            properties.forEach(t => { if(t.owner === p.id) { t.owner = null; t.level = 0; } });
+            ui.renderBoard(); ui.updateCards(); ui.renderTokens();
+            p.money = 0;
+            alert(`${p.name} ĐÃ PHÁ SẢN!`);
+            this.endTurn(false);
+        },
+
+        hitTax() {
+            const p = this.players[this.turn];
+            const totalAssets = this.calculateTotalAssets(p);
+            let rate = 0.15 + ((totalAssets - 2000) / 8000) * 0.20;
+            if (rate < 0.15) rate = 0.15; if (rate > 0.35) rate = 0.35;
+            const tax = Math.floor(totalAssets * rate);
+            ui.log(`📉 Nộp thuế (${Math.round(rate * 100)}% TS)`, -tax);
+            if (p.money < tax) ui.showSellUI(p, tax, () => { p.money -= tax; ui.updateCards(); game.continueTurn(); });
+            else { p.money -= tax; ui.updateCards(); game.continueTurn(); }
+        },
+
+        hitBlackMarket(p) {
+            ui.log("🕵️ Vào Dịch Chuyển...");
+            setTimeout(() => { p.pos = Math.floor(Math.random() * TILES.length); ui.renderTokens(); this.triggerTile(p, false); }, 1000);
+        },
+
+        confirmFly() {
+            const p = this.players[this.turn], dest = parseInt(document.getElementById('fly-dest-select').value);
+            let steps = (dest - p.pos + TILES.length) % TILES.length;
+            if(p.money >= CONFIG.planeFee) {
+                p.money -= CONFIG.planeFee; ui.log(`✈️ Bay đến ô ${dest}`, -CONFIG.planeFee); ui.hidePopup(); game.move(p, steps, false);
+            } else alert("Thiếu tiền!");
+        },
+
+        randomEvent(p) {
+            const opponents = this.players.filter(pl => pl.id !== p.id && !pl.isBankrupt);
+            const opp = opponents.length > 0 ? opponents[Math.floor(Math.random() * opponents.length)] : null;
+            const allEvents = [...EVENT_DB.good, ...EVENT_DB.bad, ...EVENT_DB.pvp, ...EVENT_DB.move, ...EVENT_DB.special];
+            const rIndex = Math.floor(Math.random() * allEvents.length);
+            const evt = allEvents[rIndex];
+            
+            ui.log(`❓ Rút thẻ sự kiện...`);
+            
+            let icon = "❓";
+            if (evt.text.includes("THUỐC NỔ")) icon = "💣";
+            else if (evt.text.includes("TRÁT TÒA")) icon = "⚖️";
+            else if (evt.text.includes("TIỀN") || evt.text.includes("500k")) icon = "🤑";
+            else if (evt.text.includes("MẤT") || evt.text.includes("PHẠT")) icon = "💸";
+            else if (evt.text.includes("Trách nhiệm")) icon = "👮";
+
+            ui.showCard("SỰ KIỆN", icon, evt.text, () => {
+                if (evt.special === 'destroy') {
+                    if (opp) {
+                        const canDestroy = properties.some(prop => prop.owner === opp.id && prop.level < 5);
+                        if (canDestroy) {
+                            ui.updateCards();
+                            ui.showDestroyUI(opp, (idx) => {
+                                const target = properties[idx]; target.level = 0; target.owner = null;
+                                ui.log(`💣 Phá hủy ${target.name} của ${opp.name}!`);
+                                ui.renderBoard(); ui.updateCards(); ui.hidePopup(); setTimeout(() => game.continueTurn(), 1000);
+                            });
+                            return; 
+                        } else ui.log("Nhặt được thuốc nổ nhưng đối thủ vô sản!");
+                    } else ui.log("Không còn đối thủ nào để phá!");
+                }
+                else if (evt.special === 'force_sell') {
+                    if (opp) {
+                        const canForce = properties.some(prop => prop.owner === opp.id && prop.level >= 1 && prop.level < 5);
+                        if (canForce) {
+                             ui.updateCards();
+                             ui.showForceSellUI(opp, (idx) => {
+                                 const target = properties[idx];
+                                 let totalCost = target.price;
+                                 for(let l=1; l<=target.level; l++) totalCost += getUpgradePrice(target.price, l);
+                                 target.owner = null; target.level = 0; opp.money += totalCost;
+                                 ui.log(`⚖️ Ép ${opp.name} bán ${target.name}`);
+                                 ui.renderBoard(); ui.updateCards(); ui.hidePopup(); setTimeout(() => game.continueTurn(), 1000);
+                             });
+                             return;
+                        } else ui.log("Nhặt được trát tòa nhưng đối thủ chưa có nhà!");
+                    } else ui.log("Không còn đối thủ nào để ép!");
+                }
+                else {
+                    if (evt.action) evt.action(p, opp);
+                    if (evt.amount) ui.log(evt.text, evt.amount);
+                }
+
+                ui.updateCards();
+                if(p.money < 0) ui.showSellUI(p, 0, () => { if(p.money >= 0) game.continueTurn(); else game.declareBankruptcy(); });
+                else {
+                    if (evt.skipTurnEnd) { } else { setTimeout(() => game.continueTurn(), 500); }
+                }
+            });
+        },
+
+        endTurn(wait) {
+            this.isMoving = false; safeSetHtml('main-controls', '');
+            ui.hidePopup();
+            this.aiTimer = setTimeout(() => { 
+                ui.hidePopup(); 
+                this.turn = (this.turn + 1) % this.players.length; 
+                this.setupTurn(); 
+            }, wait ? 1500 : 800);
+        }
+    };
+
+    window.game = game; window.ui = ui;
+    document.addEventListener("DOMContentLoaded", () => {
+        loadGameVersion(); // <--- THÊM DÒNG NÀY ĐỂ NÓ CHẠY
+        ui.populateColorSelects();
+        const startBtn = document.getElementById("btn-start-game");
+        if(startBtn) startBtn.addEventListener("click", () => game.startGame());
+    });
+</script>
+</body>
+</html>
